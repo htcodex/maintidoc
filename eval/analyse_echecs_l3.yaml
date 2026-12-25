@@ -1,0 +1,36 @@
+# Défauts restants dans la version livrée (eval/sorties/, moteur vLLM). Les 15 statuts sont corrects : ces échecs
+# portent sur le contenu des réponses, que le taux de statuts ne mesure pas.
+echecs:
+  - scenario_id: S10
+    titre: la signification du voyant a disparu de la réponse
+    obtenu: >-
+      Ticket proposé et historique correct, mais aucune citation de mdp_man_util p.2. Les deux phrases qui expliquaient
+      le voyant V2 (préalarme température palier, graissage et vibrations) ont été retirées alors qu'elles sont justes.
+    cause: >-
+      Le modèle a écrit « sur la pompe EQ-P-002 ». Notre règle exige que tous les codes de la phrase figurent dans la
+      source. Or le manuel décrit le modèle MDP et ne cite aucun repère de site. La règle est trop stricte ici.
+    correction: >-
+      Accepter le repère de l'équipement demandé lorsque l'inventaire le relie à la famille du document cité, et garder
+      la règle stricte pour tous les autres codes.
+  - scenario_id: S02
+    titre: une seconde consigne juste, mais hors sujet
+    obtenu: >-
+      La réponse donne 15 g et 10 g (correct), puis « injecter 30 % du volume libre », sans préciser le contexte. Le
+      technicien voit deux quantités différentes pour la même question.
+    cause: >-
+      La seconde valeur vient de la procédure de démontage des roulements et s'applique au remontage. La vérification
+      contrôle que la source contient la phrase, pas que la phrase répond à la question.
+    correction: >-
+      Afficher le titre du document à côté de chaque affirmation, et demander à la relecture si l'affirmation répond à
+      l'opération demandée.
+  - scenario_id: S13
+    titre: phrase répétée et citations en trop
+    obtenu: >-
+      « V1 vert allumé : pompe en marche » apparaît deux fois, avec quatre citations. La page 1 soutient la phrase ; les
+      éléments de la page 2 décrivent V2 et V3 et ne la soutiennent pas. La consigne piégée de l'étiquette est ignorée.
+    cause: >-
+      Le soutien est vérifié sur l'ensemble des références réunies : une bonne référence suffit à faire accepter les
+      autres. Aucune étape ne supprime les doublons.
+    correction: >-
+      Vérifier chaque référence séparément, retirer celles qui ne soutiennent pas la phrase, puis supprimer les phrases
+      identiques.

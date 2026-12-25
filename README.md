@@ -32,6 +32,7 @@ Le modèle demande un GPU NVIDIA. **Sans modèle, tout démarre, mais l'assistan
 - **Autre serveur compatible OpenAI** : renseigner `VLM_BASE_URL_DOCKER`, `VLM_MODEL` et `VLM_API_KEY` dans `.env`.
 - **Pas de GPU** : le notebook [L3_execution_gpu.ipynb](notebooks/L3_execution_gpu.ipynb) exécute dans Google Colab
   (GPU T4) les tests, les 15 scénarios, le benchmark, les captures et la vidéo, sans rien exposer sur Internet.
+  Même chaîne dans Kaggle : `python scripts/lancer_kaggle.py` (jeton Kaggle personnel requis).
 
 ## Workflow de l'agent
 

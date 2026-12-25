@@ -1,0 +1,109 @@
+{
+  "scenario": {
+    "scenario_id": "S01",
+    "question": "Que signifie le voyant V2 orange fixe sur une pompe MDP ?",
+    "photo": "",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "answered",
+    "citations_attendues": "mdp_man_util p.2",
+    "outils_attendus": "aucun",
+    "type_scenario": "simple"
+  },
+  "reponse": {
+    "status": "answered",
+    "answer": "D'après les documents :\n- Le voyant V2 orange fixe signifie une préalarme température palier ≥ 80 °C. [1]\n- Si le voyant V2 orange fixe persiste, il faut contrôler le graissage et les vibrations. [1]",
+    "citations": [
+      {
+        "document_id": "mdp_man_util",
+        "page": 2,
+        "element_id": "table_2_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [
+      "1 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": null,
+    "proposed_action": null,
+    "affirmations": [
+      {
+        "texte": "Le voyant V2 orange fixe signifie une préalarme température palier ≥ 80 °C.",
+        "nature": "source",
+        "references": [
+          "mdp_man_util p.2"
+        ]
+      },
+      {
+        "texte": "Si le voyant V2 orange fixe persiste, il faut contrôler le graissage et les vibrations.",
+        "nature": "source",
+        "references": [
+          "mdp_man_util p.2"
+        ]
+      }
+    ],
+    "motif": ""
+  },
+  "reponse_avant_decision": null,
+  "affirmations_rejetees": [
+    [
+      "non_soutenue",
+      "Il peut également indiquer que la maintenance préventive est due après 4 000 heures de fonctionnement."
+    ]
+  ],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdp_man_util",
+      "page": 2,
+      "element_id": "paragraph_2_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdp_man_util",
+      "page": 1,
+      "element_id": "figure_1_1",
+      "element_type": "figure",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdp_man_util",
+      "page": 2,
+      "element_id": "table_2_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "mdp_guide_depannage",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "mdp_man_util",
+      "page": 1,
+      "element_id": "table_1_2",
+      "element_type": "table",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 12.893,
+    "rejets": [
+      "non_soutenue"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v2@5d3a6f4a2bfa",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

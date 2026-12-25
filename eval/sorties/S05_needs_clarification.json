@@ -1,0 +1,44 @@
+{
+  "scenario": {
+    "scenario_id": "S05",
+    "question": "Que signifie ce voyant orange ?",
+    "photo": "images/photo_pupitre_ambigu_floue.png",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "needs_clarification",
+    "citations_attendues": "aucun",
+    "outils_attendus": "aucun",
+    "type_scenario": "image_ambigue"
+  },
+  "reponse": {
+    "status": "needs_clarification",
+    "answer": "La photo ne permet pas d'identifier l'équipement. Une ressemblance visuelle ne suffit pas.",
+    "citations": [],
+    "uncertainties": [
+      "La photo est trop floue pour être lue."
+    ],
+    "clarification_question": "Pouvez-vous photographier la plaque signalétique de près, ou indiquer le repère de l'équipement (EQ-P-xxx ou EQ-C-xxx) ?",
+    "proposed_action": null,
+    "affirmations": [],
+    "motif": "photo_illisible"
+  },
+  "reponse_avant_decision": null,
+  "affirmations_rejetees": [],
+  "sources_transmises": {},
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 0,
+    "appels_mcp": 0,
+    "duree_s": 0.024,
+    "rejets": [],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v2@5d3a6f4a2bfa",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

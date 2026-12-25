@@ -83,8 +83,9 @@ def build(cfg, out: Path, _passe2=False):
             ["Sujet", "Prévu ou fait avant", "Livrable 3", "Justification"],
             ["Modèle", "Qwen2.5-VL-7B (L1)", "Même modèle, version AWQ 4 bits", "Le modèle en 16 bits dépasse la mémoire "
              "d'un GPU T4 ; deux quantifications sont comparées en partie 7"],
-            ["Lieu d'exécution", "Inférence locale (L1)", "Google Colab, GPU T4", "Aucun GPU sur nos postes. Tout tourne dans "
-             "la machine Colab, sans tunnel ; le corpus est synthétique et public"],
+            ["Lieu d'exécution", "Inférence locale (L1)", "Session Kaggle, GPU T4 (premier essai sur Colab)", "Aucun GPU sur nos postes. "
+             "Tout tourne dans la machine distante, sans tunnel ; le corpus est synthétique et public"],
+            ["Arborescence", "src/ (consignes)", "src/maintidoc/", "Un seul paquet Python installable, conservé depuis le livrable 1"],
             ["Statuts", "answered, insufficient_evidence, refused… (L1)", "answered, needs_clarification, abstained, "
              "ticket_proposed", "Alignement sur les consignes ; le champ motif garde la cause"],
             ["Identité", "En-tête simple (L2), jeton signé annoncé", "En-tête simple vers l'API, jeton signé vers le serveur MCP",
@@ -110,22 +111,25 @@ def build(cfg, out: Path, _passe2=False):
     # ---------------------------------------------------------------- 3
     st += [CondPageBreak(8 * cm), P(TITRES[2], "h1"), P("3.1 Prompts et schéma", "h2"), table([
         ["Prompt (prompts/)", "Rôle", "Ce qu'il reçoit"],
-        ["visual_analysis_v1", "Décrire la photo : voyants, plaque, textes", "La photo seule"],
-        ["answer_v1", "Rédiger des affirmations courtes et référencées", "Question, 5 éléments au plus, 2 figures au plus, "
+        ["visual_analysis_v2", "Décrire la photo : état de chaque voyant, plaque, textes", "La photo seule"],
+        ["answer_v2", "Rédiger des affirmations courtes et référencées", "Question, 5 éléments au plus, 2 figures au plus, "
          "photo, historique"],
-        ["evidence_check_v1", "Dire si chaque texte cité soutient l'affirmation", "Affirmations et textes cités"],
+        ["evidence_check_v2", "Dire si chaque texte cité soutient l'affirmation", "Affirmations et textes cités"],
         ["ticket_draft_v1", "Rédiger le brouillon du ticket", "La réponse déjà vérifiée, pas les documents bruts"],
     ], [4.2, 6.6, 6.2], font=7.6), P(
         "Le modèle ne produit pas la réponse finale. Il rend une liste d'affirmations, chacune avec une nature (source, "
         "historique, observation, hypothèse) et des références courtes comme S1 ou INT-0002. Le schéma Pydantic est envoyé "
         "au serveur vLLM, qui contraint la sortie, puis revalidé par notre code. En cas d'échec, un seul nouvel essai est fait."),
+        P("Les prompts v1 sont conservés dans le dépôt ; prompts/actifs.yaml indique la version utilisée. Depuis la v2, les "
+          "observations de la photo et l'historique sont recopiés par le code : le modèle les reformulait mal."),
         P("3.2 Vérification des citations", "h2"), P("Avant l'affichage, chaque affirmation passe ces contrôles :"), bullets([
             "<b>Existence</b> : la référence désigne un élément retrouvé pour cette demande. Le code traduit S1 en document, "
             "page et élément ; le modèle ne peut pas inventer une page.",
             "<b>Droit</b> : l'utilisateur peut lire cet élément. Le contrôle est refait ici, indépendamment de la recherche.",
             "<b>Soutien, par règles</b> : tous les nombres et codes de l'affirmation figurent dans le texte cité, avec assez "
             "de mots communs. « 65 °C » est refusé si la source dit 80 °C.",
-            "<b>Soutien, par relecture</b> : un second appel au modèle peut retirer une affirmation, jamais en rétablir une.",
+            "<b>Soutien, par relecture</b> : un second appel au modèle peut retirer une affirmation. Son refus est écarté dans "
+            "un seul cas : une même ligne du document contient déjà la phrase, avec les mêmes valeurs dans le même ordre.",
         ]), P("Une affirmation rejetée disparaît de la réponse, et l'interface indique combien ont été retirées. S'il ne reste "
               "aucune affirmation prouvée, le statut devient <i>abstained</i>."),
         P("3.3 Gestion de l'incertitude", "h2"), table([
@@ -133,7 +137,7 @@ def build(cfg, out: Path, _passe2=False):
             ["Photo floue", "Le code (netteté de l'image), avant tout appel au modèle", "needs_clarification : photographier la plaque"],
             ["Plaque illisible", "Le modèle, puis le code", "needs_clarification"],
             ["Aucune source accessible ou pertinente", "Le code (droits) ou la vérification", "abstained"],
-            ["Documents contradictoires", "Le modèle ; le code exige deux documents cités", "needs_clarification, les deux valeurs sont montrées"],
+            ["Documents contradictoires", "Le modèle, ou le code qui compare les tableaux ; le code vérifie les deux valeurs", "needs_clarification, les deux valeurs sont montrées"],
             ["Demande hors rôle", "Le code (règles sur la question)", "abstained"],
             ["Pourcentage de confiance", "Le code", "Affirmation retirée"],
         ], [5.0, 6.2, 5.8], font=7.6)]
@@ -226,10 +230,15 @@ def build(cfg, out: Path, _passe2=False):
     if len(bench) >= 2:
         st.append(table([["Option", "Qualité", "Temps", "Mémoire", "Licence", "Décision"]] +
                         [[b["option"], b["qualite"], b["temps"], b["memoire"], b["licence"], b["decision"]] for b in bench],
-                        [3.4, 4.8, 3.4, 2.4, 1.5, 1.5], font=7.2))
+                        [3.3, 4.5, 3.3, 2.4, 1.6, 1.9], font=7.2))
         st.append(P("vLLM contraint la sortie par le schéma ; avec Transformers, le schéma est seulement décrit dans le prompt. "
                     "Cette différence fait partie de la comparaison. La mémoire de vLLM est réservée au démarrage (80 % du GPU) : "
                     "elle ne mesure pas le strict besoin du modèle."))
+        st.append(P("<b>Lecture de la décision.</b> La colonne applique la règle fixée avant la mesure : statuts, puis citations, "
+                    "puis latence. Les statuts sont à égalité ; Transformers NF4 l'emporte sur les citations (deux scénarios "
+                    "d'écart sur 15), mais sa latence médiane est presque deux fois plus longue. Docker Compose, la vidéo et les "
+                    "résultats de la partie 8 utilisent vLLM, plus rapide et capable d'imposer le schéma. Sur un échantillon aussi "
+                    "petit, l'écart de citations ne suffit pas à justifier un changement de moteur ; il est à revoir en semaine 5."))
     else:
         st.append(P(MANQUE, "note"))
 
@@ -241,7 +250,7 @@ def build(cfg, out: Path, _passe2=False):
                     + ("" if r["statut_correct"] == "oui" else f" (attendu : {r['statut_attendu']})"), r["citations_valides"],
                     r["outils_corrects"], f"{float(r['duree_s']):.0f} s"]
         st += [table([["ID", "Type", "Question", "Statut", "Cit. valides", "Outils", "Durée"]] + [ligne(r) for r in scen],
-                     [1.0, 2.2, 6.2, 3.8, 1.3, 1.2, 1.3], font=6.9),
+                     [1.0, 2.2, 5.7, 3.6, 1.6, 1.5, 1.4], font=6.9),
                P("8.2 Mesures automatiques (bonus)", "h2"), table([
                    ["Mesure (scripts/evaluer_agent.py)", "Valeur"],
                    ["Statuts corrects", _pct(bilan["taux_statuts_corrects"])],
@@ -254,13 +263,30 @@ def build(cfg, out: Path, _passe2=False):
                    ["Latence médiane / p95", f"{bilan['latence_mediane_s']:.1f} s / {bilan['latence_p95_s']:.1f} s"],
                    ["Tickets créés sans approbation", str(bilan["creations_non_conformes"])],
                ], [11, 6], font=7.8),
+               P("<b>S11</b> : la citation attendue était mdc_man_util p.1, l'agent cite la p.2. Vérification faite, cette page "
+                 "dit aussi que V2 orange fixe signale le colmatage du filtre. La citation est juste, c'est notre référence qui "
+                 "était trop étroite ; nous avons gardé le score automatique tel quel."),
                P("Le taux de citations valides est élevé par construction, car le code retire les autres. Il ne dit pas que la "
                  "réponse est complète. Avec 15 scénarios écrits par l'équipe sur un corpus synthétique, ces chiffres servent à "
                  "repérer des défauts, pas à prédire le comportement sur de vrais manuels.")]
     else:
         st.append(P(MANQUE, "note"))
+    essais = [(nom, json.loads(p.read_text(encoding="utf-8"))) for nom, p in (
+        ("Essai 1 : prompts v1", ROOT / "reports/semaine4/essai1_prompts_v1/inference_vllm.json"),
+        ("Essai 2 : prompts v2, constats restitués par le code",
+         ROOT / "reports/semaine4/essai2_verification_v2/resultats_scenarios.json"),
+        ("Version livrée : contrôle des citations revu", bilan_p)) if p.exists()]
+    if bilan and len(essais) == 3:
+        st.append(KeepTogether([P("8.3 Progression entre les essais", "h2"), table(
+            [["Version (vLLM, mêmes 15 scénarios)", "Statuts corrects", "Citations attendues", "Outils", "Médiane"]] +
+            [[n, _pct(b["taux_statuts_corrects"]), _pct(b["taux_citations_attendues_presentes"]),
+              _pct(b["taux_outils_corrects"]), f"{b['latence_mediane_s']:.1f} s"] for n, b in essais],
+            [7.0, 2.8, 3.0, 2.0, 2.2], font=7.6),
+            P("<b>À lire avec prudence.</b> Les défauts ont été trouvés et corrigés sur ces mêmes 15 scénarios. Le dernier "
+              "score mesure donc nos corrections ; il surestime sans doute la qualité sur des questions nouvelles. Un jeu de "
+              "questions jamais vues est nécessaire en semaine 5. Les sorties des essais 1 et 2 sont dans reports/semaine4/.")]))
     verif = _csv(ROOT / "eval/verification_manuelle.csv")
-    st.append(P("8.3 Vérification manuelle", "h2"))
+    st.append(P("8.4 Vérification manuelle", "h2"))
     if verif and all(r["statut_correct"] and r["citations_soutiennent"] and r["outils_pertinents"] for r in verif):
         def compte(c):
             return f"{sum(r[c].strip().lower() == 'oui' for r in verif)}/{len(verif)}"
@@ -269,7 +295,7 @@ def build(cfg, out: Path, _passe2=False):
                     f"{compte('outils_pertinents')}."))
     else:
         st.append(P("<b>À COMPLÉTER : relecture des 15 sorties par l'équipe (eval/verification_manuelle.csv).</b>", "note"))
-    st.append(P("8.4 Analyse de trois échecs", "h2"))
+    st.append(P("8.5 Analyse de trois échecs", "h2"))
     if echecs:
         for e in echecs["echecs"]:
             st.append(KeepTogether([table([[f"{e['scenario_id']} : {e['titre']}", ""], ["Résultat obtenu", e["obtenu"]],
@@ -281,8 +307,10 @@ def build(cfg, out: Path, _passe2=False):
     # ---------------------------------------------------------------- 9
     st += [CondPageBreak(7 * cm), P(TITRES[8], "h1"), table([
         ["Difficulté", "Solution"],
-        ["Aucun GPU sur nos postes", "Notebook Colab qui exécute toute la chaîne ; pas de tunnel, car les conditions de Colab "
-         "excluent les services web et les proxys distants"],
+        ["Aucun GPU sur nos postes", "Un script Kaggle et un notebook Colab exécutent toute la chaîne dans la machine distante, sans tunnel"],
+        ["Premier essai réel décevant alors que les tests passaient", "Les tests utilisent un faux modèle. Lecture des 15 sorties, puis "
+         "correction des causes communes plutôt que de chaque scénario"],
+        ["Contradiction masquée : « Remplacement » lu comme « remplace »", "Mot entier exigé, et test ajouté"],
         ["Outils MCP sans paramètre utilisateur", "Identité dans un en-tête signé, invisible pour le modèle"],
         ["Texte piégé affiché comme une citation valide", "Les consignes pour l'assistant ne comptent plus comme preuves"],
         ["Reprise de LangGraph qui réexécute le nœud interrompu", "Nœud d'attente sans effet de bord, création dans le suivant"],

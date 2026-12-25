@@ -82,7 +82,7 @@
 | Aucun outil donné au modèle qui lit des contenus non fiables | [S5], [S6] | Appliquée | Les outils sont appelés par le graphe |
 | Filtre par motifs comme seule défense contre l'injection | [S6], [S7] | Écartée | Contournable ; gardé seulement en complément |
 | Décodage contraint par un schéma, puis validation | [S8] | Appliquée | generation/client_vlm.py et schemas/ |
-| Vérification des citations après génération | [S9] | Appliquée | generation/citations.py et evidence_check_v1.yaml |
+| Vérification des citations après génération | [S9] | Appliquée | generation/citations.py et evidence_check_v2.yaml |
 | Essais répétés pour mesurer la régularité | [S10] | Reportée (S5) | À faire avec les 150 scénarios de l'évaluation complète |
 | Traces sans contenu brut | [S11] | Appliquée | MLflow : versions, compteurs, statut (agent/service.py) |
 

@@ -1,0 +1,99 @@
+{
+  "scenario": {
+    "scenario_id": "S06",
+    "question": "Tous les combien faut-il vidanger l'huile d'un compresseur MDC ?",
+    "photo": "",
+    "utilisateur": "u_tech_c01",
+    "statut_attendu": "needs_clarification",
+    "citations_attendues": "mdc_man_maint p.1 ; mdc_proc_vidange p.1",
+    "outils_attendus": "aucun",
+    "type_scenario": "contradictoire"
+  },
+  "reponse": {
+    "status": "needs_clarification",
+    "answer": "D'après les documents :\n- La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement. [1]\n\nLes documents se contredisent : Vidange huile, 2 000 heures [1] ou 4 000 h [2].",
+    "citations": [
+      {
+        "document_id": "mdc_proc_vidange",
+        "page": 1,
+        "element_id": "paragraph_1_1",
+        "version": "v1.0"
+      },
+      {
+        "document_id": "mdc_man_maint",
+        "page": 1,
+        "element_id": "table_1_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [],
+    "clarification_question": "Quel document fait foi sur votre site ? Faites confirmer la valeur par le responsable maintenance.",
+    "proposed_action": null,
+    "affirmations": [
+      {
+        "texte": "La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement.",
+        "nature": "source",
+        "references": [
+          "mdc_proc_vidange p.1"
+        ]
+      }
+    ],
+    "motif": "contradiction"
+  },
+  "reponse_avant_decision": null,
+  "affirmations_rejetees": [],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdc_proc_vidange",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdc_proc_vidange",
+      "page": 1,
+      "element_id": "paragraph_1_2",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdc_proc_filtre_huile",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "mdc_man_maint",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "mdc_pieces",
+      "page": 1,
+      "element_id": "figure_1_1",
+      "element_type": "figure",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 10.326,
+    "rejets": [],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v2@5d3a6f4a2bfa",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}
