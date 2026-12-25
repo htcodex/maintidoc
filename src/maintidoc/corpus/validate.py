@@ -23,6 +23,17 @@ def load_manifest(path: Path) -> Manifest:
         return Manifest.model_validate(yaml.safe_load(f))
 
 
+def _fichier(corpus_root: Path, entry) -> Path:
+    """Sortie du générateur (pdf/, photos/) ou, dans un clone, copie versionnée (documents/, images/)."""
+    path = corpus_root / entry.file
+    if path.exists():
+        return path
+    ident = getattr(entry, "document_id", None)
+    if ident:
+        return next(corpus_root.glob(f"documents/*/{ident.lower().replace('-', '_')}.pdf"), path)
+    return corpus_root / "images" / path.name
+
+
 def check_manifest(manifest: Manifest, corpus_root: Path | None = None) -> list[str]:
     """Retourne la liste des erreurs (vide si le corpus est conforme)."""
     errors = []
@@ -61,7 +72,7 @@ def check_manifest(manifest: Manifest, corpus_root: Path | None = None) -> list[
 
     if corpus_root is not None:
         for entry in [*docs, *manifest.photos]:
-            path = corpus_root / entry.file
+            path = _fichier(corpus_root, entry)
             if not path.exists():
                 errors.append(f"fichier manquant : {entry.file}")
             elif hashlib.sha256(path.read_bytes()).hexdigest() != entry.sha256:
