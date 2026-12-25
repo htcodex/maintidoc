@@ -41,16 +41,28 @@ class Affirmation(_Strict):
     references: list[str] = Field(max_length=4)
 
 
+class Contradiction(_Strict):
+    sujet: str = Field(max_length=120)
+    valeur_a: str = Field(max_length=60)
+    reference_a: str
+    valeur_b: str = Field(max_length=60)
+    reference_b: str
+
+
 class ReponseModele(_Strict):
-    statut: Literal["answered", "needs_clarification", "abstained"]
-    affirmations: list[Affirmation] = Field(max_length=8)
-    incertitudes: list[str] = Field(max_length=5)
-    contradictions: list[str] = Field(max_length=3)
+    """L'ordre des champs compte : le décodage contraint les produit dans cet ordre, donc le statut est décidé en
+    dernier, une fois les affirmations écrites."""
+
+    affirmations: list[Affirmation] = Field(max_length=6)
+    contradictions: list[Contradiction] = Field(max_length=2)
+    incertitudes: list[str] = Field(max_length=3)
     question_precision: str | None
+    statut: Literal["answered", "needs_clarification", "abstained"]
 
 
 class Verdict(_Strict):
     numero: int
+    extrait: str = Field(max_length=300)
     soutenue: bool
 
 

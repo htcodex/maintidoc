@@ -85,7 +85,8 @@ def evaluer(service, base=None, sortie: Path | None = None, sorties_json: Path |
                 ancien.unlink()
             (sorties_json / f"{sc['scenario_id']}_{rep['status']}.json").write_text(json.dumps(
                 {"scenario": sc, "reponse": rep, "reponse_avant_decision": avant["reponse"] if avant is not r else None,
-                 "trace": r["trace"]}, ensure_ascii=False, indent=2), encoding="utf-8")
+                 "affirmations_rejetees": service.graphe.get_state(service._cfg(r["demande_id"])).values.get("rejets_detail", []),
+                 "sources_transmises": r["sources"], "trace": r["trace"]}, ensure_ascii=False, indent=2), encoding="utf-8")
     d = sorted(x["duree_s"] for x in lignes)
     n, nb_cit = len(lignes), sum(x["_n"] for x in lignes)
     bilan = {

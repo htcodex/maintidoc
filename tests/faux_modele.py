@@ -35,7 +35,7 @@ class FauxModele:
             self.non_conformes -= 1
             raise SortieNonConforme(schema.__name__)
         if schema is VerificationPreuves:
-            return VerificationPreuves(verdicts=[{"numero": i, "soutenue": self.verdict} for i in range(1, 9)])
+            return VerificationPreuves(verdicts=[{"numero": i, "extrait": "", "soutenue": self.verdict} for i in range(1, 9)])
         s = self.sorties[schema]
         return s(messages) if callable(s) else s
 

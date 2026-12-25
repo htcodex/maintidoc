@@ -1,0 +1,82 @@
+{
+  "scenario": {
+    "scenario_id": "S01",
+    "question": "Que signifie le voyant V2 orange fixe sur une pompe MDP ?",
+    "photo": "",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "answered",
+    "citations_attendues": "mdp_man_util p.2",
+    "outils_attendus": "aucun",
+    "type_scenario": "simple"
+  },
+  "reponse": {
+    "status": "needs_clarification",
+    "answer": "D'après les documents :\n- Il est recommandé de contrôler le graissage et les vibrations. [1]\n- Les causes possibles incluent graissage insuffisant ou excessif, roulement usé, désalignement. [2]\n- Il est nécessaire de vérifier le graissage, les vibrations et l'alignement. [2]\n\nLes documents se contredisent : La température du palier atteignant 95 °C entraîne l'arrêt de la pompe, tandis que le voyant V2 orange fixe indique une préalarme.",
+    "citations": [
+      {
+        "document_id": "mdp_man_util",
+        "page": 2,
+        "element_id": "table_2_1",
+        "version": "v1.0"
+      },
+      {
+        "document_id": "mdp_guide_depannage",
+        "page": 1,
+        "element_id": "table_1_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [
+      "Il est possible que le voyant V2 orange fixe soit dû à une maintenance préventive due.",
+      "Il est également possible que cela soit dû à un graissage insuffisant ou excessif.",
+      "2 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": "Quel document fait foi sur votre site ? Faites confirmer la valeur par le responsable maintenance.",
+    "proposed_action": null,
+    "affirmations": [
+      {
+        "texte": "Il est recommandé de contrôler le graissage et les vibrations.",
+        "nature": "source",
+        "references": [
+          "mdp_man_util p.2"
+        ]
+      },
+      {
+        "texte": "Les causes possibles incluent graissage insuffisant ou excessif, roulement usé, désalignement.",
+        "nature": "source",
+        "references": [
+          "mdp_guide_depannage p.1"
+        ]
+      },
+      {
+        "texte": "Il est nécessaire de vérifier le graissage, les vibrations et l'alignement.",
+        "nature": "source",
+        "references": [
+          "mdp_guide_depannage p.1"
+        ]
+      }
+    ],
+    "motif": "contradiction"
+  },
+  "reponse_avant_decision": null,
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 19.12,
+    "rejets": [
+      "non_soutenue_relecture",
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v1@396174ddaf2c",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v1@1e78f7e0beb2",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "scenario": {
+    "scenario_id": "S06",
+    "question": "Tous les combien faut-il vidanger l'huile d'un compresseur MDC ?",
+    "photo": "",
+    "utilisateur": "u_tech_c01",
+    "statut_attendu": "needs_clarification",
+    "citations_attendues": "mdc_man_maint p.1 ; mdc_proc_vidange p.1",
+    "outils_attendus": "aucun",
+    "type_scenario": "contradictoire"
+  },
+  "reponse": {
+    "status": "needs_clarification",
+    "answer": "D'après les documents :\n- La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement. [1]\n- La vidange complète de l'huile est réalisée en même temps que le remplacement du filtre à huile. [1]\n- La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement. [1]",
+    "citations": [
+      {
+        "document_id": "mdc_proc_vidange",
+        "page": 1,
+        "element_id": "paragraph_1_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [
+      "Il n'y a pas de données spécifiques sur la fréquence de vidange de l'huile en fonction de la température de l'huile TT-202.",
+      "1 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": "Quelle est la fréquence de vidange de l'huile en fonction de la température de l'huile TT-202 ?",
+    "proposed_action": null,
+    "affirmations": [
+      {
+        "texte": "La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement.",
+        "nature": "source",
+        "references": [
+          "mdc_proc_vidange p.1"
+        ]
+      },
+      {
+        "texte": "La vidange complète de l'huile est réalisée en même temps que le remplacement du filtre à huile.",
+        "nature": "source",
+        "references": [
+          "mdc_proc_vidange p.1"
+        ]
+      },
+      {
+        "texte": "La vidange complète de l'huile est réalisée toutes les 2 000 heures de fonctionnement.",
+        "nature": "source",
+        "references": [
+          "mdc_proc_vidange p.1"
+        ]
+      }
+    ],
+    "motif": "precision_demandee"
+  },
+  "reponse_avant_decision": null,
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 15.571,
+    "rejets": [
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v1@396174ddaf2c",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v1@1e78f7e0beb2",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

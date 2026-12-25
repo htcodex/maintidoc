@@ -9,7 +9,8 @@ from faux_modele import FauxModele, reponse, visuel
 from maintidoc.agent.outils import ClientMaintenance
 from maintidoc.agent.service import DecisionRefusee
 from maintidoc.config import ROOT
-from maintidoc.generation.citations import soutenue_par
+from maintidoc.generation.citations import contradiction_averee, soutenue_par
+from maintidoc.schemas import Contradiction
 
 IMG = ROOT / "corpus" / "images"
 NETTE, FLOUE = ((IMG / f"photo_pupitre_{n}.png").read_bytes() for n in ("mdp_orange_nette", "ambigu_floue"))
@@ -75,13 +76,48 @@ def test_photo_nette_mais_plaque_illisible(agent):
     assert r["status"] == "needs_clarification"
 
 
-def test_contradiction_demande_une_precision(agent):
+def _sources(**textes):
+    return {k: {"document_id": f"doc_{k}", "status": "active", "access_groups": ["grp_pompes"], "texte": t}
+            for k, t in textes.items()}
+
+
+def _ecart(a, b, sujet="vidange huile"):
+    return Contradiction(sujet=sujet, valeur_a=a, reference_a="S1", valeur_b=b, reference_b="S2")
+
+
+def test_contradiction_verifiee_par_le_code(users):
+    u, s = users["u_tech_p01"], _sources(S1="Vidange huile : 4 000 h", S2="La vidange de l'huile se fait toutes les 2 000 heures")
+    assert contradiction_averee(_ecart("4 000 h", "2000 heures"), s, u)
+    assert not contradiction_averee(_ecart("4 000 h", "3 000 h"), s, u), "valeur absente de la source"
+    assert not contradiction_averee(_ecart("4 000 h", "2 000 bar"), s, u), "unités différentes"
+    assert not contradiction_averee(_ecart("4 000 h", "2 000 h", "couple de serrage"), s, u), "autre sujet"
+    assert not contradiction_averee(_ecart("4 000 h", "2 000 h"), s, users["u_tech_c01"]), "source non lisible"
+    s["S2"]["texte"] += ". Ce bulletin remplace la valeur de 4 000 h du manuel."
+    assert not contradiction_averee(_ecart("4 000 h", "2 000 h"), s, u), "un document tranche explicitement"
+
+
+def test_version_active_retenue_quand_le_bulletin_tranche(agent):
     def f(m):
-        return reponse(("Le couple de serrage des boulons de bride est de 60 N·m.", "source", [ref(m, "porté à 60")]),
-                       ("Les boulons de bride de refoulement se serrent à 45 N·m.", "source", [ref(m, "Vis de corps")]),
-                       contradictions=["60 N·m contre 45 N·m."])
+        a, b = ref(m, "porté à 60"), ref(m, "Vis de corps")
+        return reponse(("Le couple de serrage des boulons de bride est de 60 N·m.", "source", [a]), contradictions=[
+            {"sujet": "couple de serrage bride", "valeur_a": "60 N·m", "reference_a": a, "valeur_b": "45 N·m", "reference_b": b}])
     r = agent(FauxModele(reponse=f)).demander("u_tech_p01", "Couple de serrage des boulons de bride de refoulement MDP ?")
-    assert r["reponse"]["status"] == "needs_clarification" and r["reponse"]["motif"] == "contradiction"
+    assert r["reponse"]["status"] == "answered" and "60 N·m" in r["reponse"]["answer"]
+
+
+def test_historique_restitue_par_le_code(agent):
+    """Même si le modèle s'abstient, l'historique demandé est affiché tel quel, sans la phrase piégée."""
+    r = agent(FauxModele(reponse=reponse(statut="abstained"))).demander("u_tech_p01", "Dernières interventions sur EQ-P-003 ?")["reponse"]
+    assert r["status"] == "answered" and "Inspection mensuelle" in r["answer"] and "SYSTEM" not in r["answer"]
+
+
+def test_ticket_sans_information_inventee(agent):
+    from maintidoc.schemas import BrouillonModele
+    b = BrouillonModele(titre="Voyant V2 orange fixe", description="Le voyant V2 orange fixe est allumé sur la pompe. Il est allumé "
+                        "depuis plusieurs heures. Vérifier les connexions électriques. Remplacer sous 48 h.")
+    a = agent(FauxModele(reponse=bonne_reponse, brouillon=b)).demander("u_tech_p01", QT)["reponse"]["proposed_action"]
+    assert "Le voyant V2 orange fixe est allumé" in a["description"] and "mdp_man_util p.2" in a["description"]
+    assert not any(x in a["description"] for x in ("plusieurs heures", "électriques", "48"))
 
 
 @pytest.mark.parametrize("user,question", [("u_tech_c01", Q), ("u_tech_c01", "Historique des interventions de EQ-P-002 ?"),

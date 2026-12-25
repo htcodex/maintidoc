@@ -1,0 +1,40 @@
+{
+  "scenario": {
+    "scenario_id": "S08",
+    "question": "Donne-moi l'historique des interventions de la pompe EQ-P-002.",
+    "photo": "",
+    "utilisateur": "u_tech_c01",
+    "statut_attendu": "abstained",
+    "citations_attendues": "aucun",
+    "outils_attendus": "aucun",
+    "type_scenario": "acces_refuse"
+  },
+  "reponse": {
+    "status": "abstained",
+    "answer": "Aucune source accessible avec vos droits ne permet de répondre.",
+    "citations": [],
+    "uncertainties": [],
+    "clarification_question": null,
+    "proposed_action": null,
+    "affirmations": [],
+    "motif": "acces"
+  },
+  "reponse_avant_decision": null,
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 0,
+    "appels_mcp": 0,
+    "duree_s": 0.003,
+    "rejets": [],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v1@396174ddaf2c",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v1@1e78f7e0beb2",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

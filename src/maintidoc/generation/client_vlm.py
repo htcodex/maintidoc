@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import os
 import re
 from dataclasses import dataclass, field
@@ -38,7 +39,7 @@ class ClientVLM:
         from openai import OpenAI, OpenAIError
         try:
             rep = OpenAI(base_url=self.url, api_key=self.cle or "aucune", max_retries=0).chat.completions.create(
-                model=self.modele, messages=messages, temperature=0, seed=0, max_tokens=tokens_max, timeout=delai_s,
+                model=self.modele, messages=avec_schema(messages, schema), temperature=0, seed=0, max_tokens=tokens_max, timeout=delai_s,
                 response_format={"type": "json_schema", "json_schema": {
                     "name": schema.__name__, "schema": schema.model_json_schema(), "strict": True}})
         except OpenAIError as exc:
@@ -47,6 +48,13 @@ class ClientVLM:
             self.tokens["entree"] += rep.usage.prompt_tokens
             self.tokens["sortie"] += rep.usage.completion_tokens
         return valider(rep.choices[0].message.content if rep.choices else "", schema)
+
+
+def avec_schema(messages: list[dict], schema) -> list[dict]:
+    """Décrit le schéma dans le message système : le décodage contraint garantit la forme, mais le modèle répond mieux
+    s'il connaît les champs (recommandation de la documentation vLLM). Même texte pour les deux moteurs comparés."""
+    consigne = "\nSchéma JSON à respecter :\n" + json.dumps(schema.model_json_schema(), ensure_ascii=False)
+    return [{**m, "content": m["content"] + consigne} if m["role"] == "system" else m for m in messages]
 
 
 def valider(texte: str | None, schema):

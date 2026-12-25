@@ -1,0 +1,47 @@
+{
+  "scenario": {
+    "scenario_id": "S07",
+    "question": "Quel couple de serrage appliquer aux boulons de bride de refoulement M16 d'une pompe MDP ?",
+    "photo": "",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "answered",
+    "citations_attendues": "mdp_bt_2025_01 p.1",
+    "outils_attendus": "aucun",
+    "type_scenario": "contradictoire"
+  },
+  "reponse": {
+    "status": "needs_clarification",
+    "answer": "Une précision est nécessaire avant de répondre.",
+    "citations": [],
+    "uncertainties": [
+      "Le couple de serrage recommandé pour les boulons de bride de refoulement M16 est 60 N·m (S2) ou 45 N·m (S1) ou 80 N·m (S3).",
+      "3 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": "Quel est le couple de serrage recommandé pour les boulons de bride de refoulement M16 ?",
+    "proposed_action": null,
+    "affirmations": [],
+    "motif": "precision_demandee"
+  },
+  "reponse_avant_decision": null,
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 13.387,
+    "rejets": [
+      "non_soutenue",
+      "non_soutenue_relecture",
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v1@396174ddaf2c",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v1@1e78f7e0beb2",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

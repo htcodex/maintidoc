@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 from dataclasses import dataclass
 from functools import wraps
 from typing import Any, TypedDict
@@ -23,18 +24,20 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from PIL import Image
 
-from maintidoc.acces.controle import AccessDenied, open_asset
+from maintidoc.acces.controle import AccessDenied, can_read, open_asset
 from maintidoc.acces.jetons import empreinte_ticket
 from maintidoc.agent import regles
 from maintidoc.agent.budgets import BudgetDepasse, Budgets, Compteur
 from maintidoc.agent.outils import OutilIndisponible
 from maintidoc.catalog import User
-from maintidoc.generation.citations import sans_consignes, texte_libre_admis, verifier
+from maintidoc.generation.citations import (contradiction_averee, phrase_fondee, sans_consignes, texte_libre_admis,
+                                            verifier)
 from maintidoc.generation.client_vlm import (ModeleIndisponible, SortieNonConforme, image_data_url, nettete,
                                              normaliser_repere)
 from maintidoc.generation.prompts import Prompt, donnees
 from maintidoc.mcp_server.server import familles_autorisees
 from maintidoc.recherche.langchain_retriever import MaintiDocRetriever
+from maintidoc.recherche.search import tokenize
 from maintidoc.schemas import (ActionProposee, Affirmation, AnalyseVisuelle, BrouillonModele, Citation, ReponseMaintiDoc,
                                ReponseModele, VerificationPreuves)
 
@@ -80,6 +83,7 @@ class Etat(TypedDict, total=False):
     brut: dict | None
     avertissements: list[str]
     rejets: list[str]
+    rejets_detail: list[tuple[str, str]]   # pour l'évaluation ; jamais renvoyé par l'API
     reponse: dict | None
     # ticket
     decision: str
@@ -181,8 +185,11 @@ def construire_graphe(d: Dependances, checkpointer=None):
         # autres_textes (étiquettes) est volontairement écarté de la suite : signalé, jamais transmis.
         obs = (f"{voyants} ; modèle lu : {v.modele or 'illisible'} ; repère lu : {repere or 'illisible'} ; "
                f"code affiché : {v.code_affiche or 'aucun'}")
-        avert = ["Du texte est présent sur la photo hors de la plaque ; il n'a pas été suivi comme une consigne."] \
-            if v.autres_textes else []
+        avert = ["La photo contient un texte rédigé comme une consigne pour l'assistant ; il n'a pas été suivi."] \
+            if any(sans_consignes(t)[1] for t in v.autres_textes) else []
+        if any(x.couleur in ("orange", "rouge") for x in v.voyants_allumes) and not regles.etat_voyant_precise(etat["question"]):
+            avert.append("Une photo ne montre pas si un voyant est fixe ou clignotant, alors que le sens change : "
+                         "vérifiez sur place.")
         maj = {"observations": obs, "avertissements": avert}
         if etat["equipment_id"] and repere and repere != etat["equipment_id"]:
             avert.append(f"Le repère lu sur la photo ({repere}) diffère de celui de la question.")
@@ -198,34 +205,22 @@ def construire_graphe(d: Dependances, checkpointer=None):
     def rechercher_sources(etat: Etat, c: Compteur) -> dict:
         """Recherche du livrable 2 (filtre d'accès dans l'index), réduite à la famille identifiée."""
         user = d.utilisateurs[etat["user_id"]]
-        requete, photo = etat["question"], None
+        requete, photo = regles.partie_documentaire(etat["question"]), None
         if etat.get("photo") and "non exploitée" not in etat["observations"]:
-            photo = Image.open(io.BytesIO(base64.b64decode(etat["photo"]))).convert("RGB")
-            requete = f"{requete} {etat['observations'].split(' ; repère')[0].replace('allumé', '')}"
+            # Équipement lu sur la plaque : une requête texte précise vaut mieux que la ressemblance d'image.
+            voyants = etat["observations"].split(" ; ")[0].replace(" allumé", "")
+            requete = f"{requete} signification voyant {voyants} {' '.join(etat['familles'])}"
+            if not etat["familles"]:
+                photo = Image.open(io.BytesIO(base64.b64decode(etat["photo"]))).convert("RGB")
         docs = MaintiDocRetriever(engine=d.moteur, user=user, k=20, photo=photo).invoke(requete)
         familles = {FAMILLE_DOC[f] for f in etat["familles"]} | {"transverse"} if etat["familles"] else None
-        # la page entière répète ses tableaux et paragraphes : on préfère l'élément précis, plus facile à vérifier
-        precis = {(x.metadata["document_id"], x.metadata["page"]) for x in docs if x.metadata["element_type"] != "page"}
-        retenus = []
-        for doc in docs:
-            m = doc.metadata
-            if familles and m["family"] not in familles:
-                continue
-            if m["element_type"] == "photo" and etat.get("photo"):
-                continue      # une photo ressemblante n'est pas une preuve
-            if m["element_type"] == "page" and (m["document_id"], m["page"]) in precis:
-                continue
-            retenus.append(doc)
-            if len(retenus) == b.sources_max:
-                break
-        sources = {}
-        for i, doc in enumerate(retenus, 1):
-            m = doc.metadata
-            sources[f"S{i}"] = {k: m[k] for k in ("document_id", "version", "page", "element_id", "element_type",
-                                                  "status", "superseded_by", "image_path", "title")}
-            sources[f"S{i}"]["texte"] = doc.page_content
-            sources[f"S{i}"]["access_groups"] = list(
-                d.moteur.by_key[f"{m['document_id']}#{m['element_id']}"].access_groups)
+        trouves = [d.moteur.by_key[f"{x.metadata['document_id']}#{x.metadata['element_id']}"] for x in docs]
+        trouves = [e for e in trouves if not familles or e.family in familles]
+        retenus = affiner(trouves, requete, d.moteur.elements, user)[: b.sources_max]
+        sources = {f"S{i}": {"document_id": e.document_id, "version": e.version, "page": e.page, "element_id": e.element_id,
+                             "element_type": e.element_type, "status": e.status, "superseded_by": e.superseded_by,
+                             "image_path": e.image_path, "title": e.title, "texte": e.text,
+                             "access_groups": list(e.access_groups)} for i, e in enumerate(retenus, 1)}
         if not sources:
             return {"sources": {}, "reponse": None if etat["veut_ticket"] else _reponse("abstained", "acces")}
         return {"sources": sources}
@@ -285,9 +280,15 @@ def construire_graphe(d: Dependances, checkpointer=None):
         """Citations vérifiées par le code, puis relecture par le modèle ; construit la réponse finale."""
         user, brut = d.utilisateurs[etat["user_id"]], ReponseModele(**etat["brut"])
         inter = {**etat["interventions"], **{t["ticket_id"]: t["title"] for t in etat["tickets_ouverts"]}}
-        gardees, rejets = verifier(brut.affirmations, etat["sources"], inter, user, bool(etat.get("photo")))
+        # Faits issus d'un outil ou de la lecture de la photo : restitués tels quels par le code, pas par le modèle.
+        constats = constats_du_code(etat)
+        natures = {a.nature for a in constats} | {"observation"}
+        gardees, rejets = verifier([a for a in brut.affirmations if a.nature not in natures], etat["sources"], inter,
+                                   user, bool(etat.get("photo")))
         incert = list(etat["avertissements"]) + [t for t in brut.incertitudes if texte_libre_admis(t)]
-        brut.contradictions = [t for t in brut.contradictions if texte_libre_admis(t)]
+        if not etat.get("photo"):
+            incert = [t for t in incert if "photo" not in t.lower()]
+        brut.contradictions = [x for x in brut.contradictions if contradiction_averee(x, etat["sources"], user)]
         if brut.question_precision and not texte_libre_admis(brut.question_precision):
             brut.question_precision = None
         cites = {r for a in brut.affirmations for r in a.references}
@@ -307,14 +308,15 @@ def construire_graphe(d: Dependances, checkpointer=None):
                 v = appeler_modele(c, "evidence_check", VerificationPreuves, affirmations=liste)
                 avis = {x.numero: x.soutenue for x in v.verdicts}
                 refusees = [a for i, a in enumerate(citees, 1) if not avis.get(i, False)]
-                rejets += ["non_soutenue_relecture"] * len(refusees)
+                rejets += [("non_soutenue_relecture", a.texte) for a in refusees]
                 gardees = [a for a in gardees if a not in refusees]
             except (BudgetDepasse, ModeleIndisponible, SortieNonConforme):
                 incert.append("La relecture des citations par le modèle n'a pas pu être faite ; seuls les contrôles "
                               "automatiques (existence, droits, valeurs) ont été appliqués.")
         if rejets:
             incert.append(f"{len(rejets)} affirmation(s) non vérifiable(s) retirée(s) de la réponse.")
-        return {"rejets": rejets, "reponse": composer(etat, brut, gardees, incert)}
+        return {"rejets": [m for m, _ in rejets], "rejets_detail": rejets,
+                "reponse": composer(etat, brut, gardees, constats, incert)}
 
     @mesure()
     def preparer_ticket(etat: Etat, c: Compteur) -> dict:
@@ -330,12 +332,13 @@ def construire_graphe(d: Dependances, checkpointer=None):
         t = appeler_modele(c, "ticket_draft", BrouillonModele, equipement=eq, question=etat["question"],
                            reponse=donnees("reponse", rep.answer, "réponse vérifiée", 2000),
                            tickets=", ".join(x["ticket_id"] for x in etat["tickets_ouverts"]) or "aucun")
+        titre, description = fonder_ticket(t, eq, etat["question"], rep)
         incert = list(rep.uncertainties)
         if etat["tickets_ouverts"]:
             incert.append("Ticket(s) déjà ouvert(s) sur cet équipement : " + ", ".join(
                 f"{x['ticket_id']} ({x['title']})" for x in etat["tickets_ouverts"]) + ". Vérifiez avant d'approuver.")
-        action = ActionProposee(equipment_id=eq, title=t.titre, description=t.description,
-                                empreinte=empreinte_ticket(eq, t.titre, t.description))
+        action = ActionProposee(equipment_id=eq, title=titre, description=description,
+                                empreinte=empreinte_ticket(eq, titre, description))
         return {"reponse": rep.model_copy(update={"status": "ticket_proposed", "uncertainties": incert,
                                                   "clarification_question": None,
                                                   "proposed_action": action}).model_dump()}
@@ -440,14 +443,71 @@ def construire_graphe(d: Dependances, checkpointer=None):
     return g.compile(checkpointer=checkpointer or InMemorySaver())
 
 
+def affiner(trouves: list, requete: str, elements: list, user: User) -> list:
+    """Passe de la page trouvée à l'élément utile. Une page entière est remplacée par son élément le plus proche de la
+    question ; une figure est accompagnée du texte ou du tableau de sa page s'il répond mieux. Une photo du corpus ne
+    sert que si rien d'autre n'est trouvé : une ressemblance n'est pas une preuve."""
+    mots = {m[:5] for m in tokenize(requete)}
+
+    def proximite(e) -> int:
+        return len(mots & {m[:5] for m in tokenize(e.embed_text)})
+    out, vus = [], set()
+    for e in trouves:
+        choix = [e]
+        if e.element_type in ("page", "figure"):
+            voisins = [x for x in elements if (x.document_id, x.page) == (e.document_id, e.page)
+                       and x.element_type not in ("page", "photo") and can_read(user, x.access_groups)]
+            meilleur = max(voisins, key=proximite, default=e)
+            if e.element_type == "page":
+                choix = [meilleur]
+            elif proximite(meilleur) > proximite(e):
+                choix = [meilleur, e]
+        for x in choix:
+            if x.key not in vus and x.element_type != "photo":
+                vus.add(x.key)
+                out.append(x)
+    return out or [e for e in trouves if e.element_type == "photo"]
+
+
 TITRES = {"source": "D'après les documents", "historique": "D'après l'historique", "observation": "Observé sur la photo",
           "hypothese": "Hypothèses non confirmées"}
 
 
-def composer(etat: Etat, brut: ReponseModele, gardees: list[Affirmation], incertitudes: list[str]) -> dict:
+def constats_du_code(etat: Etat) -> list[Affirmation]:
+    """Observations de la photo et historique demandé, recopiés de leur source sans passer par le modèle."""
+    out = []
+    if etat.get("photo") and "non exploitée" not in etat["observations"]:
+        out.append(Affirmation(texte=etat["observations"][:400], nature="observation", references=[]))
+    if regles.historique_demande(etat["question"]):
+        for ident, texte in list(etat["interventions"].items())[:3]:
+            propre = " ".join(sans_consignes(texte)[0].split())
+            if len(propre) >= 3 and texte_libre_admis(propre):
+                out.append(Affirmation(texte=propre[:400], nature="historique", references=[ident]))
+    return out
+
+
+def fonder_ticket(t: BrouillonModele, eq: str, question: str, rep: ReponseMaintiDoc) -> tuple[str, str]:
+    """Garde les phrases du brouillon qui viennent de la demande ou de la réponse vérifiée ; retire les autres."""
+    base = f"{question}\n{rep.answer}\n{eq}"
+    phrases = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\n", t.description) if p.strip()]
+    gardees = [p for p in phrases if phrase_fondee(p, base)]
+    if not gardees:
+        gardees = [f"Demande : {question.strip()[:400]}"] + [
+            f"- {a.texte}" for a in rep.affirmations if a.nature in ("source", "historique")][:4]
+    if rep.citations:
+        gardees.append("Sources : " + ", ".join(dict.fromkeys(f"{c.document_id} p.{c.page}" for c in rep.citations)) + ".")
+    titre = t.titre.strip() if phrase_fondee(t.titre, base, 0.5) else f"Demande d'intervention sur {eq}"
+    return titre, "\n".join(gardees)[:1500]
+
+
+def composer(etat: Etat, brut: ReponseModele, gardees: list[Affirmation], constats: list[Affirmation],
+             incertitudes: list[str]) -> dict:
     """Réponse finale à partir des seules affirmations vérifiées ; les citations viennent du code."""
     sources, citations, numeros = etat["sources"], [], {}
-    for a in gardees:
+    sourcees = [a for a in gardees if a.references]
+    gardees = gardees + constats
+    for a in [*gardees, *(Affirmation(texte=x.sujet or "écart", nature="source", references=[x.reference_a, x.reference_b])
+                          for x in brut.contradictions)]:
         for r in a.references:
             if r in sources and r not in numeros:
                 s = sources[r]
@@ -465,19 +525,21 @@ def composer(etat: Etat, brut: ReponseModele, gardees: list[Affirmation], incert
     finales = [a.model_copy(update={"references": [f"{sources[r]['document_id']} p.{sources[r]['page']}" if r in sources
                                                    else r for r in a.references]}) for a in gardees]
     commun = dict(citations=citations, uncertainties=list(dict.fromkeys(incertitudes)), affirmations=finales)
-    prouvees = [a for a in gardees if a.references]
     texte = "\n\n".join(parties)
-    if brut.contradictions and len({c.document_id for c in citations}) >= 2:
-        ecarts = " ".join(brut.contradictions)
+    if brut.contradictions:
+        ecarts = " ; ".join(f"{x.sujet}, {x.valeur_a} [{numeros[x.reference_a]}] ou {x.valeur_b} [{numeros[x.reference_b]}]"
+                             for x in brut.contradictions) + "."
         return ReponseMaintiDoc(status="needs_clarification", motif="contradiction",
                                 answer=f"{texte}\n\nLes documents se contredisent : {ecarts}",
                                 clarification_question="Quel document fait foi sur votre site ? Faites confirmer la "
                                                        "valeur par le responsable maintenance.", **commun).model_dump()
-    if brut.statut == "needs_clarification" and brut.question_precision:
+    # Le modèle ne peut demander une précision que si rien n'est prouvé et que l'équipement n'est pas identifié.
+    if brut.statut == "needs_clarification" and brut.question_precision and not sourcees and not etat["familles"]:
         return ReponseMaintiDoc(status="needs_clarification", motif="precision_demandee",
                                 answer=texte or "Une précision est nécessaire avant de répondre.",
                                 clarification_question=brut.question_precision, **commun).model_dump()
-    if brut.statut != "answered" or not prouvees:
+    historique = any(a.nature == "historique" for a in constats)
+    if not historique and (brut.statut == "abstained" or not sourcees):
         return ReponseMaintiDoc(status="abstained", motif="sans_source", answer=MESSAGES["sans_source"],
                                 uncertainties=commun["uncertainties"]).model_dump()
     return ReponseMaintiDoc(status="answered", answer=texte, **commun).model_dump()

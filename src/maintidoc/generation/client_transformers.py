@@ -1,19 +1,18 @@
 """Seconde configuration d'inférence du benchmark : Transformers + quantification NF4 (bitsandbytes), dans le processus.
 
-Même interface que ClientVLM. Transformers ne contraint pas le décodage : le schéma est ajouté au prompt et la
-sortie est validée ensuite. Cette différence fait partie de ce que le benchmark mesure.
+Même interface et mêmes messages que ClientVLM. Transformers ne contraint pas le décodage : la sortie est seulement
+validée ensuite. Cette différence fait partie de ce que le benchmark mesure.
 """
 
 from __future__ import annotations
 
 import base64
 import io
-import json
 import time
 
 from PIL import Image
 
-from maintidoc.generation.client_vlm import ModeleIndisponible, valider
+from maintidoc.generation.client_vlm import ModeleIndisponible, avec_schema, valider
 
 
 class ClientTransformers:
@@ -28,10 +27,9 @@ class ClientTransformers:
 
     def generer(self, messages: list[dict], schema, delai_s: float, tokens_max: int):
         images, conv = [], []
-        consigne = "\nSchéma JSON à respecter :\n" + json.dumps(schema.model_json_schema(), ensure_ascii=False)
-        for m in messages:
+        for m in avec_schema(messages, schema):
             if m["role"] == "system":
-                conv.append({"role": "system", "content": [{"type": "text", "text": m["content"] + consigne}]})
+                conv.append({"role": "system", "content": [{"type": "text", "text": m["content"]}]})
                 continue
             parties = []
             for p in m["content"]:

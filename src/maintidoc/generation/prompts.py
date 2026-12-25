@@ -30,10 +30,11 @@ class Prompt:
         return [{"role": "system", "content": systeme.content}, {"role": "user", "content": contenu}]
 
 
-def charger_prompts(version: str = "v1") -> dict[str, Prompt]:
+def charger_prompts() -> dict[str, Prompt]:
+    actifs = yaml.safe_load((DOSSIER / "actifs.yaml").read_text(encoding="utf-8"))
     out = {}
     for nom in NOMS:
-        brut = (DOSSIER / f"{nom}_{version}.yaml").read_text(encoding="utf-8")
+        brut = (DOSSIER / f"{nom}_{actifs[nom]}.yaml").read_text(encoding="utf-8")
         d = yaml.safe_load(brut)
         gabarit = ChatPromptTemplate.from_messages([("system", d["systeme"]), ("human", d["utilisateur"])],
                                                    template_format="mustache")

@@ -40,6 +40,17 @@ def historique_demande(question: str) -> bool:
     return bool(_HISTORIQUE.search(_plat(question)))
 
 
+def etat_voyant_precise(question: str) -> bool:
+    return bool(re.search(r"\b(fixe|clignot)", _plat(question)))
+
+
+def partie_documentaire(question: str) -> str:
+    """Question sans les phrases qui commandent un outil (« consulte l'historique », « prépare un ticket »)."""
+    phrases = [p for p in re.split(r"(?<=[.?!])\s+", question) if p.strip()]
+    utiles = [p for p in phrases if not historique_demande(p) and not ticket_demande(p)]
+    return " ".join(utiles) or question
+
+
 def familles_citees(texte: str) -> set[str]:
     q, f = _plat(texte or ""), set()
     if re.search(r"\bmdp\b|\bpompes?\b|\beq-p-", q):

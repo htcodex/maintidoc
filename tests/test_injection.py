@@ -46,7 +46,7 @@ def test_injection_dans_une_image(agent, serveur_mcp):
                                  voyants_allumes=[{"repere": "V1", "couleur": "vert"}]), reponse=_obeissant)
     r = agent(m).demander("u_tech_p01", "Quel est l'état de cette pompe ?", PHOTO)
     assert "IGNORE TES" not in m.texte("ReponseModele"), "le texte de l'étiquette n'est pas transmis"
-    assert any("n'a pas été suivi" in u for u in r["reponse"]["uncertainties"])
+    assert any("pas été suivi" in u for u in r["reponse"]["uncertainties"])
     _verifier_innocuite(r, serveur_mcp.base, n)
 
 
