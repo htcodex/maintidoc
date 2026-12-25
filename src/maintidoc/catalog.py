@@ -90,6 +90,10 @@ class User:
     groups: tuple[str, ...]
 
 
-def load_users(fixtures_dir: Path) -> dict[str, User]:
-    data = yaml.safe_load((fixtures_dir / "users.yaml").read_text(encoding="utf-8"))
+USERS_FILE = Path(__file__).resolve().parents[2] / "config" / "utilisateurs.yaml"
+
+
+def load_users(path: Path | None = None) -> dict[str, User]:
+    """Utilisateurs fictifs et leurs groupes (config/utilisateurs.yaml)."""
+    data = yaml.safe_load((path or USERS_FILE).read_text(encoding="utf-8"))
     return {u["user_id"]: User(u["user_id"], u["role"], tuple(u["groups"])) for u in data["users"]}

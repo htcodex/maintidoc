@@ -1,9 +1,9 @@
 """Recherche en ligne de commande, avec contrôle d'accès.
 
 Exemples :
-  python -m maintidoc.retrieval.cli --user u_tech_p01 "Que signifie le voyant V2 orange fixe ?"
-  python -m maintidoc.retrieval.cli --user u_tech_p01 --photo corpus/images/photo_pupitre_mdp_orange_nette.png "Que signifie ce voyant ?"
-  python -m maintidoc.retrieval.cli --user u_presta_01 "contrat de maintenance"      # aucun résultat confidentiel
+  python -m maintidoc.recherche.cli --user u_tech_p01 "Que signifie le voyant V2 orange fixe ?"
+  python -m maintidoc.recherche.cli --user u_tech_p01 --photo corpus/images/photo_pupitre_mdp_orange_nette.png "Que signifie ce voyant ?"
+  python -m maintidoc.recherche.cli --user u_presta_01 "contrat de maintenance"      # aucun résultat confidentiel
 """
 
 import argparse
@@ -11,11 +11,11 @@ import sys
 
 from PIL import Image
 
-from maintidoc.access import AccessLog
+from maintidoc.acces.controle import AccessLog
 from maintidoc.catalog import load_users
 from maintidoc.config import get_settings
-from maintidoc.retrieval.encoders import build_encoders
-from maintidoc.retrieval.search import CHANNELS, CrossEncoderReranker, Retriever
+from maintidoc.indexation.encoders import build_encoders
+from maintidoc.recherche.search import CHANNELS, CrossEncoderReranker, Retriever
 
 
 def main(argv=None):
@@ -28,7 +28,7 @@ def main(argv=None):
     ap.add_argument("--channels", default=",".join(CHANNELS))
     a = ap.parse_args(argv)
     s = get_settings()
-    users = load_users(s.fixtures_dir)
+    users = load_users()
     if a.user not in users:
         sys.exit("Utilisateur inconnu.")
     text_enc, image_enc = build_encoders(s)

@@ -2,7 +2,7 @@
 
 Le mode est choisi par la configuration :
   - DATABASE_URL défini  -> PostgreSQL (docker compose) ; sinon SQLite (data/index/metadata.sqlite) ;
-  - S3_ENDPOINT défini   -> stockage objet S3 (SeaweedFS en local) ; sinon dossier data/index/assets.
+  - S3_ENDPOINT défini   -> stockage objet MinIO (API S3, docker compose) ; sinon dossier data/index/assets.
 Les deux implémentations ont la même interface : le reste du code ne sait pas laquelle il utilise.
 """
 
@@ -123,7 +123,7 @@ class PgMetadataStore:
 def open_metadata_store(settings):
     if settings.database_url:
         return PgMetadataStore(settings.database_url)
-    from maintidoc.retrieval.index import MetadataStore
+    from maintidoc.indexation.index import MetadataStore
     return MetadataStore(settings.metadata_db)
 
 

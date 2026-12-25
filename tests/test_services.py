@@ -6,7 +6,7 @@ Lancer : docker compose up -d postgres qdrant s3 ; python -m maintidoc.ingestion
 
 import pytest
 
-from maintidoc.access import AccessDenied, can_read, open_asset
+from maintidoc.acces.controle import AccessDenied, can_read, open_asset
 from maintidoc.catalog import load_users
 from maintidoc.config import ROOT, get_settings
 
@@ -23,7 +23,7 @@ def settings():
 
 @pytest.fixture(scope="module")
 def store(settings):
-    from maintidoc.storage import open_metadata_store
+    from maintidoc.indexation.stockage import open_metadata_store
     try:
         st = open_metadata_store(settings)
     except Exception as exc:
@@ -35,7 +35,7 @@ def store(settings):
 
 
 def test_sql_access_filter_matches_python_rule(store):
-    users = load_users(ROOT / "data" / "fixtures")
+    users = load_users()
     elements = store.all_elements()
     for u in users.values():
         sql = set(store.elements_for_groups(u.groups))
@@ -44,9 +44,9 @@ def test_sql_access_filter_matches_python_rule(store):
 
 
 def test_s3_assets_readable_only_with_rights(settings, store):
-    from maintidoc.storage import open_asset_store
+    from maintidoc.indexation.stockage import open_asset_store
     assets = open_asset_store(settings)
-    users = load_users(ROOT / "data" / "fixtures")
+    users = load_users()
     fig = next(e for e in store.all_elements() if e.document_id == "mdp_man_util" and e.element_id == "figure_1_1")
     data = open_asset(users["u_tech_p01"], fig.access_groups, fig.image_path, store=assets)
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
@@ -57,7 +57,7 @@ def test_s3_assets_readable_only_with_rights(settings, store):
 def test_qdrant_server_filter(settings, store):
     from qdrant_client import models
 
-    from maintidoc.retrieval import index as idx
+    from maintidoc.indexation import index as idx
     client = idx.open_client(settings)
     pts, _ = client.scroll(idx.TEXT_COLLECTION, scroll_filter=idx.access_filter(["grp_prestataires"]), limit=500,
                            with_payload=["document_id"])

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from maintidoc.catalog import User
 
-log = logging.getLogger("maintidoc.access")
+log = logging.getLogger("maintidoc.acces.controle")
 
 
 class AccessDenied(Exception):

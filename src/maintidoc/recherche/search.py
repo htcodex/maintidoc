@@ -18,11 +18,11 @@ from dataclasses import dataclass, field
 
 from rank_bm25 import BM25Okapi
 
-from maintidoc.access import AccessLog, can_read
+from maintidoc.acces.controle import AccessLog, can_read
 from maintidoc.catalog import User
 from maintidoc.ingestion.elements import Element
-from maintidoc.retrieval import index as idx
-from maintidoc.storage import open_metadata_store
+from maintidoc.indexation import index as idx
+from maintidoc.indexation.stockage import open_metadata_store
 
 CHANNELS = ("bm25", "dense", "image")
 _TOKEN = re.compile(r"[a-z0-9]+(?:[-.,][a-z0-9]+)*")
@@ -92,11 +92,19 @@ class Retriever:
     # -------------------------------------------------------------- recherche
 
     def search(self, user: User, query: str, photo=None, k: int = 10,
-               channels: tuple = CHANNELS, rerank: bool = False, weights: dict | None = None) -> SearchResult:
+               channels: tuple = CHANNELS, rerank: bool = False, weights: dict | None = None,
+               exclude_documents: tuple = ()) -> SearchResult:
+        """Recherche filtrée. `query` peut être vide si une photo est fournie (recherche par photo seule).
+
+        exclude_documents : documents à écarter (ex. la photo de la question elle-même lors de l'évaluation).
+        """
         t = {}
         t0 = time.perf_counter()
         groups = list(user.groups)
         allowed = [e for e in self.elements if can_read(user, e.access_groups)]     # filtre AVANT récupération
+        query = (query or "").strip()
+        if not query:   # photo seule : pas de canal texte
+            channels = tuple(c for c in channels if c == "image")   # vide en mode texte seul : rien à chercher
         n = self.s.candidates_per_channel
         ranked: dict[str, list[str]] = {}
         if "bm25" in channels:
@@ -108,7 +116,9 @@ class Retriever:
             t["dense"] = time.perf_counter() - t1
         if "image" in channels:
             t1 = time.perf_counter()
-            ranked["image"] = self._qdrant(idx.IMAGE_COLLECTION, self.image_enc.encode_queries([query])[0], groups, n)
+            if query:
+                ranked["image"] = self._qdrant(idx.IMAGE_COLLECTION, self.image_enc.encode_queries([query])[0],
+                                               groups, n)
             if photo is not None:
                 ranked["photo"] = self._qdrant(idx.IMAGE_COLLECTION, self.image_enc.encode_query_images([photo])[0],
                                                groups, n)
@@ -137,7 +147,8 @@ class Retriever:
             t["rerank"] = time.perf_counter() - t1
 
         # Défense en profondeur : aucun résultat non autorisé ne sort, même si un canal était mal filtré.
-        safe = [h for h in hits if can_read(user, h.element.access_groups)]
+        safe = [h for h in hits if can_read(user, h.element.access_groups)
+                and h.element.document_id not in exclude_documents]
         if self.journal and len(safe) != len(hits):
             self.journal.record(user.user_id, "search_filtered_late", query[:0], False)
         t["total"] = time.perf_counter() - t0

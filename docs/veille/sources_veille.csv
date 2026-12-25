@@ -1,0 +1,12 @@
+source_id,titre,auteur_ou_organisation,type,date_publication,url,themes,consulte_le,verifie_par
+S1,Building effective agents,"Anthropic (Erik S., Barry Zhang)",rapport technique,2024-12,https://www.anthropic.com/engineering/building-effective-agents,architecture ; validation_humaine,2026-12-25,
+S2,ReAct: Synergizing Reasoning and Acting in Language Models,"Yao S., Zhao J., Yu D. et al.",article scientifique (fondateur),2022-10,https://arxiv.org/abs/2210.03629,architecture,2026-12-25,
+S3,Interrupts (documentation LangGraph),LangChain,documentation,2026,https://docs.langchain.com/oss/python/langgraph/interrupts,validation_humaine,2026-12-25,
+S4,Security Best Practices,Model Context Protocol,documentation,2026-07,https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices,securite_outils,2026-12-25,
+S5,LLM06:2025 Excessive Agency,OWASP Gen AI Security Project,documentation,2025,https://genai.owasp.org/llmrisk/llm062025-excessive-agency/,validation_humaine ; securite_outils ; injection,2026-12-25,
+S6,Design Patterns for Securing LLM Agents against Prompt Injections,"Beurer-Kellner L., Buesser B., Creţu A.-M. et al.",article scientifique,2025-06,https://arxiv.org/abs/2506.08837,injection,2026-12-25,
+S7,AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents,"Debenedetti E., Zhang J., Balunović M. et al.",article scientifique,2024-06,https://arxiv.org/abs/2406.13352,injection,2026-12-25,
+S8,Structured Outputs,vLLM,documentation,2026,https://docs.vllm.ai/en/latest/features/structured_outputs.html,sorties_structurees,2026-12-25,
+S9,Enabling Large Language Models to Generate Text with Citations (ALCE),"Gao T., Yen H., Yu J., Chen D.",article scientifique,2023-05,https://arxiv.org/abs/2305.14627,sorties_structurees,2026-12-25,
+S10,τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,"Yao S., Shinn N., Razavi P., Narasimhan K.",article scientifique,2024-06,https://arxiv.org/abs/2406.12045,evaluation,2026-12-25,
+S11,MLflow Tracing for LLM and Agent Observability,MLflow,documentation,2026,https://mlflow.org/docs/latest/genai/tracing/,evaluation,2026-12-25,

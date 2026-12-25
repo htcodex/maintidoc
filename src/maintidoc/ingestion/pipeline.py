@@ -16,9 +16,9 @@ from maintidoc.catalog import load_catalog, sha256_file
 from maintidoc.config import get_settings
 from maintidoc.ingestion.elements import Element
 from maintidoc.ingestion.extract import extract_image, extract_pdf
-from maintidoc.retrieval import index as idx
-from maintidoc.retrieval.encoders import build_encoders
-from maintidoc.storage import open_asset_store, open_metadata_store
+from maintidoc.indexation import index as idx
+from maintidoc.indexation.encoders import build_encoders
+from maintidoc.indexation.stockage import open_asset_store, open_metadata_store
 
 
 def extract_all(settings, docs, log=print) -> tuple[list[Element], dict]:

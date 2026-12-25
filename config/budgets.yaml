@@ -1,0 +1,11 @@
+# Limites appliquées par le code (src/maintidoc/agent/budgets.py) à chaque demande.
+appels_mcp_max: 3
+appels_modele_max: 6
+duree_max_s: 60            # traitement automatique, hors attente humaine
+reserve_creation_s: 5      # part des 60 s gardée pour créer le ticket après l'approbation
+image_max_pixels: 1000000  # images réduites à 1 Mpx avant envoi au modèle
+figures_max: 2             # figures du corpus jointes à la question
+sources_max: 5             # éléments transmis au modèle
+source_max_caracteres: 1200
+tokens_max: 700            # par appel au modèle
+modifications_max: 5       # modifications successives d'un brouillon de ticket

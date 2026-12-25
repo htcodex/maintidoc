@@ -2,100 +2,262 @@
   "index_run": "idx-93996133380c1d2d-real",
   "text_model": "BAAI/bge-m3",
   "image_model": "sentence-transformers/clip-ViT-B-32+sentence-transformers/clip-ViT-B-32-multilingual-v1",
-  "reranker": "BAAI/bge-reranker-v2-m3",
-  "questions": 30,
+  "reranker": null,
+  "questions": 38,
+  "questions_recherche": 34,
+  "questions_acces": 4,
   "summary": {
-    "bm25": {
-      "recall@5": 0.967,
-      "ndcg@5": 0.774,
-      "mrr@10": 0.894,
-      "latence_mediane_s": 0.003,
-      "latence_p95_s": 0.006
+    "texte_seul": {
+      "questions": 34,
+      "recall@5": 0.882,
+      "mrr@10": 0.863,
+      "ndcg@5": 0.759,
+      "latence_mediane_s": 0.248,
+      "latence_p95_s": 0.324
     },
-    "dense": {
-      "recall@5": 1.0,
-      "ndcg@5": 0.845,
-      "mrr@10": 0.95,
-      "latence_mediane_s": 0.212,
-      "latence_p95_s": 0.259
+    "texte_images": {
+      "questions": 34,
+      "recall@5": 0.971,
+      "mrr@10": 0.811,
+      "ndcg@5": 0.723,
+      "latence_mediane_s": 0.342,
+      "latence_p95_s": 0.509
     },
-    "hybride_texte": {
-      "recall@5": 1.0,
-      "ndcg@5": 0.86,
-      "mrr@10": 0.978,
-      "latence_mediane_s": 0.259,
-      "latence_p95_s": 0.313
+    "bm25_seul": {
+      "questions": 34,
+      "recall@5": 0.853,
+      "mrr@10": 0.804,
+      "ndcg@5": 0.692,
+      "latence_mediane_s": 0.005,
+      "latence_p95_s": 0.013
     },
-    "hybride_visuel": {
-      "recall@5": 1.0,
-      "ndcg@5": 0.498,
-      "mrr@10": 0.646,
-      "latence_mediane_s": 0.36,
-      "latence_p95_s": 0.585
+    "dense_seul": {
+      "questions": 34,
+      "recall@5": 0.882,
+      "mrr@10": 0.838,
+      "ndcg@5": 0.746,
+      "latence_mediane_s": 0.264,
+      "latence_p95_s": 0.317
     },
-    "hybride_visuel_pondere": {
-      "recall@5": 1.0,
-      "ndcg@5": 0.756,
-      "mrr@10": 0.847,
-      "latence_mediane_s": 0.343,
-      "latence_p95_s": 0.578
-    },
-    "hybride_visuel_pondere_rerank": {
-      "recall@5": 1.0,
-      "ndcg@5": 0.872,
-      "mrr@10": 0.934,
-      "latence_mediane_s": 28.086,
-      "latence_p95_s": 33.871
+    "texte_images_non_pondere": {
+      "questions": 34,
+      "recall@5": 0.971,
+      "mrr@10": 0.648,
+      "ndcg@5": 0.503,
+      "latence_mediane_s": 0.326,
+      "latence_p95_s": 0.462
     }
   },
-  "recall@5_par_categorie": {
-    "bm25": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 0.88,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
+  "par_type": {
+    "texte_seul": {
+      "ambigu": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "contradictoire": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "figure": {
+        "n": 5,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "ocr": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "photo": {
+        "n": 3,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "photo_seule": {
+        "n": 4,
+        "recall@5": 0.0,
+        "mrr@10": 0.0
+      },
+      "tableau": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.917
+      },
+      "texte": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      }
     },
-    "dense": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 1.0,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
+    "texte_images": {
+      "ambigu": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "contradictoire": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.75
+      },
+      "figure": {
+        "n": 5,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "ocr": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.667
+      },
+      "photo": {
+        "n": 3,
+        "recall@5": 1.0,
+        "mrr@10": 0.611
+      },
+      "photo_seule": {
+        "n": 4,
+        "recall@5": 0.75,
+        "mrr@10": 0.354
+      },
+      "tableau": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.938
+      },
+      "texte": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.875
+      }
     },
-    "hybride_texte": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 1.0,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
+    "bm25_seul": {
+      "ambigu": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "contradictoire": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.75
+      },
+      "figure": {
+        "n": 5,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "ocr": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "photo": {
+        "n": 3,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "photo_seule": {
+        "n": 4,
+        "recall@5": 0.0,
+        "mrr@10": 0.0
+      },
+      "tableau": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.917
+      },
+      "texte": {
+        "n": 8,
+        "recall@5": 0.875,
+        "mrr@10": 0.812
+      }
     },
-    "hybride_visuel": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 1.0,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
+    "dense_seul": {
+      "ambigu": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "contradictoire": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "figure": {
+        "n": 5,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "ocr": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.75
+      },
+      "photo": {
+        "n": 3,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "photo_seule": {
+        "n": 4,
+        "recall@5": 0.0,
+        "mrr@10": 0.0
+      },
+      "tableau": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.938
+      },
+      "texte": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.938
+      }
     },
-    "hybride_visuel_pondere": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 1.0,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
-    },
-    "hybride_visuel_pondere_rerank": {
-      "tableau": 1.0,
-      "piege": 1.0,
-      "texte": 1.0,
-      "figure": 1.0,
-      "ocr": 1.0,
-      "photo": 1.0
+    "texte_images_non_pondere": {
+      "ambigu": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.667
+      },
+      "contradictoire": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.6
+      },
+      "figure": {
+        "n": 5,
+        "recall@5": 1.0,
+        "mrr@10": 1.0
+      },
+      "ocr": {
+        "n": 2,
+        "recall@5": 1.0,
+        "mrr@10": 0.6
+      },
+      "photo": {
+        "n": 3,
+        "recall@5": 1.0,
+        "mrr@10": 0.583
+      },
+      "photo_seule": {
+        "n": 4,
+        "recall@5": 0.75,
+        "mrr@10": 0.354
+      },
+      "tableau": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.698
+      },
+      "texte": {
+        "n": 8,
+        "recall@5": 1.0,
+        "mrr@10": 0.567
+      }
     }
   },
   "access": {
@@ -106,17 +268,146 @@
     "forbidden_asset_opens_refused": 145,
     "allowed_asset_opens": 20,
     "allowed_asset_opens_ok": 20,
-    "backends": {
-      "qdrant": "serveur",
-      "metadata": "postgresql",
-      "assets": "s3"
-    },
+    "access_questions": [
+      {
+        "config": "texte_seul",
+        "id": "Q35",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_seul",
+        "id": "Q36",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_seul",
+        "id": "Q37",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_seul",
+        "id": "Q38",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images",
+        "id": "Q35",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images",
+        "id": "Q36",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images",
+        "id": "Q37",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images",
+        "id": "Q38",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "bm25_seul",
+        "id": "Q35",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "bm25_seul",
+        "id": "Q36",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "bm25_seul",
+        "id": "Q37",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "bm25_seul",
+        "id": "Q38",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "dense_seul",
+        "id": "Q35",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "dense_seul",
+        "id": "Q36",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "dense_seul",
+        "id": "Q37",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "dense_seul",
+        "id": "Q38",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images_non_pondere",
+        "id": "Q35",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images_non_pondere",
+        "id": "Q36",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images_non_pondere",
+        "id": "Q37",
+        "acces_respecte": true,
+        "fuites": []
+      },
+      {
+        "config": "texte_images_non_pondere",
+        "id": "Q38",
+        "acces_respecte": true,
+        "fuites": []
+      }
+    ],
     "documents_visible_per_user": {
       "u_tech_p01": 26,
       "u_tech_p02": 26,
       "u_tech_c01": 25,
       "u_resp_01": 47,
       "u_presta_01": 3
+    },
+    "backends": {
+      "qdrant": "serveur",
+      "metadata": "postgresql",
+      "assets": "s3"
     }
+  },
+  "mlflow_runs": {
+    "texte_seul": "35fdf05ca34e462da298519e85dc8485",
+    "texte_images": "4bee3bf2d68e4a92a9961d6b764fbeb0",
+    "bm25_seul": "f467933b97844b928e87f62631fd0043",
+    "dense_seul": "2f271b58683a480381586acb6f4c2ea9",
+    "texte_images_non_pondere": "948f497e8bd142299af749f140d33d81"
   }
 }

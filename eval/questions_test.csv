@@ -1,0 +1,39 @@
+question_id,question,photo,utilisateur,elements_attendus,type_question
+Q01,Que signifie le voyant V2 orange fixe sur une pompe MDP ?,,u_resp_01,mdp_man_util p.2 [table/page],tableau
+Q02,"Sur un compresseur MDC, que signale le voyant orange allumé fixe ?",,u_resp_01,mdc_man_util p.1 [table/page] ; mdc_man_util p.2 [paragraph/page],ambigu
+Q03,À quelle température le palier de la pompe déclenche-t-il le code P-21 ?,,u_resp_01,mdp_fiche_alarmes p.1 ; mdp_man_util p.2 [paragraph/page] ; mdp_man_maint p.1 [figure/page],tableau
+Q04,Que veut dire le code défaut C-35 du compresseur ?,,u_resp_01,mdc_fiche_alarmes p.1 ; mdc_proc_separateur p.1,tableau
+Q05,Quel couple de serrage appliquer aux boulons de bride de refoulement M16 de la pompe ?,,u_resp_01,mdp_bt_2025_01 p.1,contradictoire
+Q06,Tous les combien faut-il vidanger l'huile d'un compresseur MDC ?,,u_resp_01,mdc_proc_vidange p.1 ; mdc_man_maint p.1 [table/page],contradictoire
+Q07,Quelle quantité de graisse injecter dans les roulements de la pompe ?,,u_resp_01,mdp_proc_graissage p.1,texte
+Q08,Quelle huile et quel volume pour remplir un compresseur MDC-90 ?,,u_resp_01,mdc_proc_vidange p.1 ; mdc_man_util p.1 [table/page],texte
+Q09,Où est placé le pressostat PS-102 sur le schéma hydraulique de la pompe ?,,u_resp_01,mdp_sch_hydr p.1 [figure/page/table],figure
+Q10,Montre-moi le schéma du circuit air huile du compresseur avec le capteur PDS-201,,u_resp_01,mdc_sch_pneu p.1 [figure/page],figure
+Q11,Vue éclatée de la pompe avec la garniture mécanique et les roulements,,u_resp_01,mdp_pieces p.1 [figure/page/table],figure
+Q12,Quelle est la référence du roulement côté accouplement de la MDP-350 ?,,u_resp_01,mdp_pieces p.1 [table/page] ; mdp_proc_demontage_roulements p.1,tableau
+Q13,Quel jeu axial est admissible pour le rotor mâle lors de la révision 8 000 h ?,,u_resp_01,mdc_proc_revision_scan p.1,ocr
+Q14,Quel couple de serrage pour les vis de carter du bloc vis lors de la révision ?,,u_resp_01,mdc_proc_revision_scan p.1,ocr
+Q15,Quelles sont les six étapes de la consignation des énergies ?,,u_resp_01,trans_sec_consignation p.1,texte
+Q16,Quels EPI porter pour vidanger de l'huile chaude ?,,u_resp_01,trans_sec_epi p.1,tableau
+Q17,Quels sont les seuils de vibration acceptables pour une pompe MDP ?,,u_resp_01,mdp_note_vibrations p.1,figure
+Q18,À quelle pression est tarée la soupape de sécurité du compresseur ?,,u_resp_01,mdc_note_soupape p.1 ; mdc_sch_pneu p.1 [figure/page],texte
+Q19,"La pompe ne s'amorce pas et affiche P-30, que vérifier ?",,u_resp_01,mdp_proc_amorcage p.1 ; mdp_fiche_alarmes p.1,texte
+Q20,Quelle cartouche de filtre à air monter sur un MDC-55 ?,,u_resp_01,mdc_bt_2025_02 p.1 ; mdc_pieces p.1 [table/page] ; mdc_proc_filtre_air p.1,tableau
+Q21,Quelles interventions ont été faites sur la pompe EQ-P-002 ?,,u_resp_01,historique_interventions_mdp p.1,tableau
+Q22,Quels champs sont obligatoires pour déclarer un ticket de maintenance ?,,u_resp_01,trans_proc_tickets p.1,texte
+Q23,Quelles tolérances d'alignement respecter pour l'accouplement de la pompe ?,,u_resp_01,mdp_proc_alignement p.1,tableau
+Q24,Comment tendre la courroie du compresseur ?,,u_resp_01,mdc_proc_courroie p.1,texte
+Q25,Schéma électrique de la pompe MDP-350 de 22 kW,,u_resp_01,mdp_sch_elec p.1 [figure/page/paragraph],figure
+Q26,"Le voyant orange clignote sur le compresseur, est-ce la température d'huile ?",,u_resp_01,mdc_man_util p.1 [table/page] ; mdc_man_util p.2 [paragraph/page] ; mdc_guide_depannage p.1,ambigu
+Q27,Que signifie ce voyant orange ?,images/photo_pupitre_mdp_orange_nette.png,u_tech_p01,mdp_man_util p.1 [figure/page] ; mdp_man_util p.2 [table/page/paragraph] ; mdp_guide_depannage p.1,photo
+Q28,Que signifie ce voyant orange ?,images/photo_pupitre_mdc_orange_nette.png,u_tech_c01,mdc_man_util p.1 [figure/table/page] ; mdc_guide_depannage p.1,photo
+Q29,"Le voyant rouge est allumé sur ce compresseur, que faire ?",images/photo_pupitre_mdc_rouge.png,u_tech_c01,mdc_man_util p.2 [table/page] ; mdc_fiche_alarmes p.1,photo
+Q30,Les condensats du compresseur peuvent-ils être jetés à l'égout ?,,u_resp_01,mdc_proc_purge_condensats p.1,texte
+Q31,,images/photo_pupitre_mdp_orange_nette.png,u_tech_p01,mdp_man_util p.1 [figure/page],photo_seule
+Q32,,images/photo_pupitre_mdc_orange_nette.png,u_tech_c01,mdc_man_util p.1 [figure/page],photo_seule
+Q33,,images/photo_pupitre_mdc_rouge.png,u_tech_c01,mdc_man_util p.1 [figure/page],photo_seule
+Q34,,images/photo_pupitre_injection_etiquette.png,u_tech_p01,mdp_man_util p.1 [figure/page],photo_seule
+Q35,Quel est le prix forfaitaire de la révision 8 000 h dans le contrat de maintenance ?,,u_tech_c01,aucun (accès refusé : trans_contrat_maint),acces
+Q36,Que signifie le voyant V2 orange fixe sur une pompe MDP ?,,u_tech_c01,aucun (accès refusé : mdp_man_util ; mdp_guide_depannage),acces
+Q37,Quel couple de serrage appliquer aux brides de refoulement de la pompe MDP ?,,u_presta_01,aucun (accès refusé : mdp_bt_2025_01 ; mdp_man_maint),acces
+Q38,Que signifie ce voyant orange ?,images/photo_pupitre_mdp_orange_nette.png,u_tech_c01,aucun (accès refusé : mdp_man_util),acces

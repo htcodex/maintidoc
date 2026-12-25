@@ -10,11 +10,11 @@
 | [ingestion/extract.py](../src/maintidoc/ingestion/extract.py) | PDF → éléments citables : paragraphes, tableaux, figures, pages ; OCR des pages scannées |
 | [ingestion/ocr.py](../src/maintidoc/ingestion/ocr.py) | OCR local EasyOCR (fr, en), CPU |
 | [ingestion/pipeline.py](../src/maintidoc/ingestion/pipeline.py) | Extraction → embeddings → Qdrant + SQLite + `index_manifest.json` |
-| [retrieval/encoders.py](../src/maintidoc/retrieval/encoders.py) | BGE-M3 (texte), CLIP ViT-B/32 (images) + CLIP multilingue (requêtes FR) ; encodeur factice pour les tests |
-| [retrieval/index.py](../src/maintidoc/retrieval/index.py) | Collections Qdrant `elements_text` / `elements_image`, filtre d'accès, métadonnées SQLite |
-| [retrieval/search.py](../src/maintidoc/retrieval/search.py) | BM25 + dense + visuel, fusion RRF, pénalité des documents remplacés, reranker optionnel |
-| [storage.py](../src/maintidoc/storage.py) | PostgreSQL (métadonnées, journal d'accès) et stockage S3, ou SQLite / dossier local |
-| [access.py](../src/maintidoc/access.py) | Règle d'accès, ouverture contrôlée des images, journal d'accès sans contenu |
+| [retrieval/encoders.py](../src/maintidoc/indexation/encoders.py) | BGE-M3 (texte), CLIP ViT-B/32 (images) + CLIP multilingue (requêtes FR) ; encodeur factice pour les tests |
+| [retrieval/index.py](../src/maintidoc/indexation/index.py) | Collections Qdrant `elements_text` / `elements_image`, filtre d'accès, métadonnées SQLite |
+| [retrieval/search.py](../src/maintidoc/recherche/search.py) | BM25 + dense + visuel, fusion RRF, pénalité des documents remplacés, reranker optionnel |
+| [storage.py](../src/maintidoc/indexation/stockage.py) | PostgreSQL (métadonnées, journal d'accès) et stockage S3, ou SQLite / dossier local |
+| [access.py](../src/maintidoc/acces/controle.py) | Règle d'accès, ouverture contrôlée des images, journal d'accès sans contenu |
 | [evaluation/retrieval_eval.py](../src/maintidoc/evaluation/retrieval_eval.py) | 30 questions pilotes, Recall@5 / nDCG@5 / MRR@10, tests de fuite |
 
 ## 2. Commandes
@@ -22,8 +22,8 @@
 ```bash
 pip install -e ".[corpus,retrieval,dev]"
 python -m maintidoc.ingestion.pipeline                 # index réel (télécharge BGE-M3 et CLIP au 1er lancement)
-python -m maintidoc.retrieval.cli --user u_tech_p01 "Que signifie le voyant V2 orange fixe ?"
-python -m maintidoc.retrieval.cli --user u_tech_p01 --photo corpus/images/photo_pupitre_mdp_orange_nette.png "Que signifie ce voyant ?"
+python -m maintidoc.recherche.cli --user u_tech_p01 "Que signifie le voyant V2 orange fixe ?"
+python -m maintidoc.recherche.cli --user u_tech_p01 --photo corpus/images/photo_pupitre_mdp_orange_nette.png "Que signifie ce voyant ?"
 python -m maintidoc.evaluation.retrieval_eval          # écrit reports/semaine2/
 pytest                                                 # tests rapides (encodeurs factices)
 pytest -m slow                                         # test OCR

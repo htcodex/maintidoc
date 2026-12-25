@@ -1,0 +1,5 @@
+# Interface accessible depuis cette machine seulement (le conteneur remplace cette valeur)
+[server]
+address = "127.0.0.1"
+[browser]
+gatherUsageStats = false

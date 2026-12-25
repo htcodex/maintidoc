@@ -79,7 +79,7 @@ class MetadataStore:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        self.con = sqlite3.connect(path)
+        self.con = sqlite3.connect(path, check_same_thread=False)
         self.con.executescript(SCHEMA)
 
     def reset(self):

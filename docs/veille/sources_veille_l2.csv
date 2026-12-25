@@ -1,0 +1,17 @@
+source_id,titre,auteur_ou_organisation,type,date_publication,url,themes,consulte_le,verifie_par
+S1,Retrieval-Augmented Generation for Large Language Models: A Survey,"Gao Y., Xiong Y., Gao X. et al.",article scientifique,2023-12,https://arxiv.org/abs/2312.10997,decoupage ; recherche_hybride,2026-12-03,Ayman
+S2,Introducing Contextual Retrieval,Anthropic,rapport technique,2024-09,https://www.anthropic.com/news/contextual-retrieval,decoupage ; recherche_hybride,2026-12-03,Ayman
+S3,Hybrid Search in Qdrant,Qdrant,documentation,2026,https://qdrant.tech/articles/hybrid-search/,recherche_hybride ; evaluation,2026-12-03,Amine
+S4,Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods,"Cormack G. V., Clarke C. L. A., Büttcher S.",article scientifique (fondateur),2009-07,http://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf,recherche_hybride,2026-12-03,Amine
+S5,BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models,"Thakur N., Reimers N., Rücklé A. et al.",article scientifique (fondateur),2021-10,https://arxiv.org/abs/2104.08663,recherche_hybride ; evaluation,2026-12-03,Amine
+S6,M3-Embedding: Multi-Linguality Multi-Functionality Multi-Granularity Text Embeddings Through Self-Knowledge Distillation,"Chen J., Xiao S., Zhang P. et al.",article scientifique,2024-02,https://arxiv.org/abs/2402.03216,decoupage ; recherche_hybride,2026-12-03,Ayman
+S7,ColPali: Efficient Document Retrieval with Vision Language Models,"Faysse M., Sibille H., Wu T. et al.",article scientifique,2024-06,https://arxiv.org/abs/2407.01449,recherche_multimodale,2026-12-03,Amine
+S8,Learning Transferable Visual Models From Natural Language Supervision,"Radford A., Kim J. W., Hallacy C. et al.",article scientifique (fondateur),2021-02,https://arxiv.org/abs/2103.00020,recherche_multimodale,2026-12-03,Amine
+S9,Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation,"Reimers N., Gurevych I.",article scientifique (fondateur),2020-04,https://arxiv.org/abs/2004.09813,recherche_multimodale,2026-12-03,Amine
+S10,Fiche du modèle google/siglip-base-patch16-256-multilingual,Google / Hugging Face,documentation,2023,https://huggingface.co/google/siglip-base-patch16-256-multilingual,recherche_multimodale,2026-12-03,Amine
+S11,Filtering,Qdrant,documentation,2026,https://qdrant.tech/documentation/concepts/filtering/,metadonnees_acces,2026-12-03,Ayman
+S12,LLM01:2025 Prompt Injection,OWASP Gen AI Security Project,documentation,2025,https://genai.owasp.org/llmrisk/llm01-prompt-injection/,metadonnees_acces,2026-12-03,Ayman
+S13,Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection,"Greshake K., Abdelnabi S., Mishra S. et al.",article scientifique,2023-02,https://arxiv.org/abs/2302.12173,metadonnees_acces,2026-12-03,Ayman
+S14,Lost in the Middle: How Language Models Use Long Contexts,"Liu N. F., Lin K., Hewitt J. et al.",article scientifique,2023-07,https://arxiv.org/abs/2307.03172,evaluation ; citations,2026-12-03,Ayman
+S15,Enabling Large Language Models to Generate Text with Citations,"Gao T., Yen H., Yu J., Chen D.",article scientifique,2023-05,https://arxiv.org/abs/2305.14627,evaluation ; citations,2026-12-03,Ayman
+S16,Ragas: Automated Evaluation of Retrieval Augmented Generation,"Es S., James J., Espinosa-Anke L., Schockaert S.",article scientifique,2023-09,https://arxiv.org/abs/2309.15217,evaluation ; citations,2026-12-03,Amine

@@ -28,3 +28,9 @@ livrable/L*_MaintiDoc_*
 
 # Index local (régénéré par python -m maintidoc.ingestion.pipeline)
 data/index/
+livrable/brouillon_l3/
+
+# Vidéo de démonstration (partagée par lien) et résultats bruts
+eval/video/
+resultats_l3.zip
+reports/semaine4/mlflow.db

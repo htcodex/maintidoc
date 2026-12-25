@@ -22,3 +22,6 @@ materiel:
 
 # Date de rendu affichée dans le rapport.
 date_rendu: "2026-11-13"
+
+# Livrable 3 : lien partagé de la vidéo de démonstration (Drive ou vidéo non répertoriée)
+lien_video: ""

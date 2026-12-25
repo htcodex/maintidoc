@@ -1,0 +1,41 @@
+# Analyse de 3 échecs de la première évaluation (livrable 2, § 2.5).
+# Résultats bruts : eval/resultats_evaluation.csv et reports/semaine2/retrieval_per_question.csv.
+echecs:
+  - question_id: Q34
+    configuration: texte + images
+    obtenu: >-
+      Attendu (figure du pupitre, mdp_man_util p.1) seulement au rang 6. Top 5 : la photo nette du pupitre MDP
+      (bonne famille, mais une autre photo et non le manuel), la photo floue, puis trois pages sans rapport
+      (note vibrations, glossaire, alignement).
+    cause: >-
+      La photo envoyée (pupitre MDP-350 avec une étiquette collée) ressemble surtout aux autres photos du corpus,
+      rendues dans le même style, et beaucoup moins à la figure vectorielle du manuel. CLIP compare l'apparence
+      globale : l'étiquette ajoutée éloigne encore la photo de la figure. Aucun texte n'accompagne la photo, donc
+      rien ne rattrape le classement.
+    correction: >-
+      (1) Lire la photo envoyée par OCR et utiliser le texte lu (plaque « MDP-350 », « EQ-P-003 ») comme requête
+      texte : BM25 retrouve alors les documents de la bonne famille ; (2) quand une photo du corpus est trouvée,
+      remonter vers le manuel de son équipement (equipement_id) ; (3) refaire le benchmark avec SigLIP sur ces cas.
+  - question_id: Q31
+    configuration: texte seul
+    obtenu: Aucun résultat (question vide, photo seule) — de même pour Q32, Q33 et Q34.
+    cause: >-
+      Par construction, la configuration texte seul n'a aucun canal capable d'exploiter une image : sans question
+      écrite, il n'y a rien à chercher. C'est la limite principale d'un système texte seul pour le cas d'usage
+      central (photo d'un pupitre envoyée depuis le terrain).
+    correction: >-
+      Conserver le canal photo dans la configuration retenue (texte + images : Recall@5 de 0 à 0,75 sur ces
+      questions) et, pour un système texte seul, extraire au minimum le texte de la photo par OCR.
+  - question_id: Q13
+    configuration: texte + images
+    obtenu: >-
+      Attendu (procédure scannée mdc_proc_revision_scan, texte OCR) au rang 3 au lieu de 1 en texte seul.
+      Premier résultat : la page du contrat de maintenance, puis une page de procédure d'alignement.
+    cause: >-
+      Le contrat contient littéralement « Révision 8 000 h MDC-55 » (ligne de prix) et sa page est courte ; le
+      responsable y a accès. Le canal texte → image ajoute des pages entières peu pertinentes qui, cumulées par la
+      fusion RRF, passent devant l'élément OCR, alors que la recherche texte seule le classait premier.
+    correction: >-
+      Activer le canal texte → image seulement quand la question vise une figure ou un schéma (ou baisser encore
+      son poids) ; tester une pondération par type de document ; le reranker adapté (semaine 5) doit distinguer
+      une valeur technique d'une ligne de prix.

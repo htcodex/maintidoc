@@ -222,7 +222,8 @@ def extract_pdf(meta: DocumentMeta, assets_dir: Path, page_dpi=110, figure_dpi=1
                 _save_png(page.get_pixmap(dpi=figure_dpi, clip=clip), assets_dir / png)
                 elements.append(Element(element_id=f"figure_{pno}_{i}", element_type="figure", page=pno,
                                         text=f"{cap['text']}\nLibellés : {labels}", bbox=tuple(clip),
-                                        image_path=png.as_posix(), heading=heading, **base))
+                                        image_path=png.as_posix(), heading=heading,
+                                        extra={"page_image": page_png.as_posix()}, **base))
                 fig_regions.append(region)
                 fig_regions.append(cap["bbox"])
 

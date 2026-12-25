@@ -1,5 +1,6 @@
-# Services d'infrastructure (semaine 2). Images à reconfirmer et figer par digest lors de la mise en route.
-# Les services applicatifs (API, UI, VLM, serveur MCP) seront ajoutés aux semaines 3 à 6.
+# MaintiDoc : tous les services. Premier lancement : python scripts/creer_env.py ; docker compose up --build -d
+# Le modèle vision-langage demande un GPU NVIDIA : docker compose --profile gpu up -d, ou VLM_BASE_URL vers un
+# serveur compatible OpenAI. Sans modèle, l'assistant s'abstient et le signale.
 services:
   postgres:
     image: postgres:16.4
@@ -7,34 +8,100 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
       POSTGRES_DB: ${POSTGRES_DB}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-25432}:5432"]   # 5433 : évite un conflit avec un PostgreSQL local
     volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   qdrant:
     image: qdrant/qdrant:v1.12.4
     ports: ["127.0.0.1:6333:6333"]
     volumes: [qdrant_data:/qdrant/storage]
 
-  # Stockage objet compatible S3. MinIO ne publie plus d'images librement accessibles (pull refusé en 2026) :
-  # remplacé par SeaweedFS (licence Apache 2.0), même API S3, même code client (boto3).
-  s3:
-    image: chrislusf/seaweedfs:3.97
-    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+  # MinIO (imposé par le cahier des charges). Depuis octobre 2025, MinIO ne distribue plus que son code source
+  # (README officiel, issue minio/minio#21647) : l'image est compilée depuis le tag prévu au livrable 1.
+  #   docker compose build minio
+  minio:
+    build:
+      context: ./docker/minio
+      args: { MINIO_TAG: RELEASE.2024-10-13T13-34-11Z }
+    image: maintidoc/minio:RELEASE.2024-10-13T13-34-11Z
+    command: server /data --console-address ":9001"
     environment:
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?à définir dans .env}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:?à définir dans .env}
-    entrypoint: ["/bin/sh", "-c", "mkdir -p /etc/seaweedfs && printf '{\"identities\":[{\"name\":\"maintidoc\",\"credentials\":[{\"accessKey\":\"%s\",\"secretKey\":\"%s\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]}]}' \"$$S3_ACCESS_KEY\" \"$$S3_SECRET_KEY\" > /etc/seaweedfs/s3.json && exec /entrypoint.sh \"$$@\"", "--"]
-    ports: ["127.0.0.1:8333:8333"]
-    volumes: [s3_data:/data]
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?à définir dans .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?à définir dans .env}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio_data:/data]
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.17.2
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
+    image: ghcr.io/mlflow/mlflow:v3.18.0   # même version que le client (requirements.lock)
+    command: mlflow server --host 0.0.0.0 --port 5000 --allowed-hosts mlflow:5000,localhost:5000,127.0.0.1:5000 --backend-store-uri sqlite:///mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
     ports: ["127.0.0.1:5000:5000"]
     volumes: [mlflow_data:/mlflow]
 
+  mcp:
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: leger }
+    image: maintidoc/leger:0.3
+    command: python -m maintidoc.mcp_server.server
+    environment: &app
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      APPROVAL_HMAC_SECRET: ${APPROVAL_HMAC_SECRET:?lancer scripts/creer_env.py}
+      MCP_IDENTITY_SECRET: ${MCP_IDENTITY_SECRET:?lancer scripts/creer_env.py}
+      MCP_HOST: 0.0.0.0
+    ports: ["127.0.0.1:8100:8100"]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: api }
+    image: maintidoc/api:0.3
+    command: python scripts/demarrer_api.py
+    environment:
+      <<: *app
+      QDRANT_URL: http://qdrant:6333
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-maintidoc-assets}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      MCP_URL: http://mcp:8100/mcp
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      VLM_BASE_URL: ${VLM_BASE_URL_DOCKER:-http://vllm:8000/v1}
+      VLM_MODEL: ${VLM_MODEL:-Qwen/Qwen2.5-VL-7B-Instruct-AWQ}
+      VLM_API_KEY: ${VLM_API_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ${HF_CACHE_DIR:-hf_cache}:/home/app/.cache/huggingface
+      - index_data:/app/data/index
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_started }
+      minio: { condition: service_started }
+      mcp: { condition: service_started }
+    restart: unless-stopped
+
+  interface:
+    image: maintidoc/leger:0.3
+    command: streamlit run src/maintidoc/interface/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+    environment: { MAINTIDOC_API_URL: "http://api:8000" }
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [api, mcp]
+    restart: unless-stopped
+
+  vllm:
+    profiles: [gpu]
+    image: vllm/vllm-openai:v0.36.0
+    command: --model ${VLM_MODEL:-Qwen/Qwen2.5-VL-7B-Instruct-AWQ} --api-key ${VLM_API_KEY:-} --max-model-len 12288 --limit-mm-per-prompt '{"image":3}'
+    volumes: ["${HF_CACHE_DIR:-hf_cache}:/root/.cache/huggingface"]
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+
 volumes:
+  hf_cache:
+  index_data:
   postgres_data:
   qdrant_data:
-  s3_data:
+  minio_data:
   mlflow_data:

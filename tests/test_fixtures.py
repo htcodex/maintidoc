@@ -12,8 +12,12 @@ def _yaml(name):
     return yaml.safe_load((FIXTURES / name).read_text(encoding="utf-8"))
 
 
+def _users():
+    return yaml.safe_load((Path(__file__).resolve().parents[1] / 'config' / 'utilisateurs.yaml').read_text(encoding='utf-8'))
+
+
 def test_users_reference_known_groups():
-    data = _yaml("users.yaml")
+    data = _users()
     assert set(data["group_families"]) == GROUPS
     for user in data["users"]:
         assert set(user["groups"]) <= GROUPS, user["user_id"]
@@ -21,7 +25,7 @@ def test_users_reference_known_groups():
 
 def test_history_references_existing_equipment_and_users():
     equipment = {e["equipment_id"] for e in _yaml("equipment.yaml")["equipment"]}
-    users = {u["user_id"] for u in _yaml("users.yaml")["users"]}
+    users = {u["user_id"] for u in _users()["users"]}
     history = json.loads((FIXTURES / "interventions.json").read_text(encoding="utf-8"))
     for item in history["interventions"]:
         assert item["equipment_id"] in equipment

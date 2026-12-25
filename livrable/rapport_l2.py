@@ -1,9 +1,8 @@
-"""Rapport PDF du livrable 2 MaintiDoc (semaine 2). Appelé par build_livrable2.py."""
+"""Rapport PDF du livrable 2 MaintiDoc, structuré selon la section 2.7 des consignes. Appelé par build_livrable2.py."""
 
 import csv
-import io
 import json
-from collections import Counter, defaultdict
+import statistics
 from pathlib import Path
 
 import pymupdf as fitz
@@ -16,383 +15,404 @@ from reportlab.lib.units import cm
 from reportlab.platypus import (CondPageBreak, Image as RLImage, KeepTogether, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-from rapport_l1 import P, arrow, box, bullets, cp, table
+from rapport_l1 import P, S, arrow, box, bullets, cp, table
 
 ROOT = Path(__file__).resolve().parents[1]
-CFG_LABEL = {"bm25": "BM25 seul", "dense": "Dense BGE-M3 seul", "hybride_texte": "Hybride texte (BM25 + dense)",
-             "hybride_visuel": "Hybride + visuel CLIP (RRF non pondérée)",
-             "hybride_visuel_pondere": "Hybride + visuel CLIP (RRF pondérée)",
-             "hybride_visuel_pondere_rerank": "Hybride + visuel pondéré + reranker d'origine"}
-TOC_TITLES = ["1. Objectifs et état de la semaine 2", "2. Environnement reproductible", "3. Ingestion",
-              "4. Recherche texte et image", "5. Gestion des accès", "6. Évaluation de la recherche",
-              "7. Tests automatisés", "8. Limites, écarts et suite", "Annexe — Questions pilotes"]
+REP = ROOT / "reports" / "semaine2"
+TOC_TITLES = ["1. Architecture et écarts par rapport au livrable 1", "2. Résumé de la veille",
+              "3. Choix d'ingestion", "4. Indexation, recherche et benchmarks", "5. Contrôle d'accès",
+              "6. Résultats de l'évaluation", "7. Captures d'écran", "8. Difficultés et répartition du travail",
+              "Annexe — Résultats par question"]
 TOC = {}
+LABEL = {"texte_seul": "Texte seul (BM25 + BGE-M3)", "texte_images": "Texte + images (RRF pondérée)",
+         "bm25_seul": "Ablation : BM25 seul", "dense_seul": "Ablation : BGE-M3 seul",
+         "texte_images_non_pondere": "Ablation : texte + images, RRF non pondérée",
+         "texte_images_rerank": "Option : + reranker d'origine"}
+MONO = ParagraphStyle("mono", fontName="Courier", fontSize=6.6, leading=8.2)
 
 
-def diagram_search():
-    W, H = 482, 200
+def diagram_pipeline():
+    W, H = 482, 150
     d = Drawing(W, H)
-    box(d, 2, 150, 92, 40, "Utilisateur\nquestion (+ photo)", fill=colors.HexColor("#dbe7f5"))
-    box(d, 120, 150, 120, 40, "Droits\ngroupes de l'utilisateur", fill=colors.HexColor("#fde7e7"))
-    box(d, 2, 82, 110, 44, "BM25\nsur les seuls éléments\nautorisés")
-    box(d, 124, 82, 110, 44, "Dense BGE-M3\nQdrant + filtre\naccess_groups")
-    box(d, 246, 82, 110, 44, "Visuel CLIP\nrequête FR + photo\nQdrant + filtre")
-    box(d, 368, 82, 112, 44, "Index\nelements_text (1024)\nelements_image (512)", fill=colors.HexColor("#fff8e1"))
-    box(d, 60, 14, 120, 44, "RRF pondérée (k = 60)\ndocuments remplacés\n× 0,5 et signalés")
-    box(d, 200, 14, 110, 44, "Reranker (option)\nbge-reranker-v2-m3\n20 premiers")
-    box(d, 330, 14, 150, 44, "Re-contrôle d'accès\npuis top k avec citations\n(document, page, élément)",
-        fill=colors.HexColor("#e8f5e9"))
-    arrow(d, [94, 170, 120, 170])
-    arrow(d, [180, 150, 57, 126], "groupes", at=(110, 140))
-    arrow(d, [180, 150, 179, 126])
-    arrow(d, [180, 150, 301, 126])
-    arrow(d, [356, 104, 368, 104], both=True)
-    arrow(d, [234, 104, 246, 104])
-    for x in (57, 179, 301):
-        arrow(d, [x, 82, 120, 58])
-    arrow(d, [180, 36, 200, 36])
-    arrow(d, [310, 36, 330, 36])
-    cp(d, 236, 186, 2)
-    cp(d, 474, 54, 2)
+    box(d, 2, 96, 78, 44, "Question\net/ou photo", fill=colors.HexColor("#dbe7f5"))
+    box(d, 96, 96, 92, 44, "API FastAPI\nPOST /search\nX-Utilisateur", fill=colors.HexColor("#fde7e7"))
+    box(d, 204, 112, 88, 30, "BM25 (autorisés)", size=6.8)
+    box(d, 204, 76, 88, 30, "BGE-M3 → Qdrant", size=6.8)
+    box(d, 204, 40, 88, 30, "CLIP texte → Qdrant", size=6.8)
+    box(d, 204, 4, 88, 30, "CLIP photo → Qdrant", size=6.8)
+    box(d, 310, 58, 70, 44, "Fusion RRF\npondérée\nk = 60")
+    box(d, 396, 58, 84, 44, "Top 5 : document,\npage, élément,\nextrait, score", fill=colors.HexColor("#e8f5e9"))
+    box(d, 96, 14, 92, 52, "Qdrant / PostgreSQL\n/ MinIO\nfiltre access_groups", fill=colors.HexColor("#fff8e1"), size=6.6)
+    arrow(d, [80, 118, 96, 118])
+    for y in (127, 91, 55, 19):
+        arrow(d, [188, 118, 204, y])
+        arrow(d, [292, y, 310, 80])
+    arrow(d, [380, 80, 396, 80])
+    arrow(d, [142, 66, 142, 96], both=True)
+    cp(d, 182, 136, 1)
+    cp(d, 182, 62, 2)
     return d
 
 
-def diagram_ingestion_l2():
-    """Flux d'ingestion tel qu'implémenté en semaine 2 (outils réels)."""
-    from rapport_l1 import diamond
-    W, H = 482, 165
-    d = Drawing(W, H)
-    y1, y2, h = 100, 22, 42
-    box(d, 2, 61, 64, h, "Corpus\nPDF + photos\n+ inventaire", fill=colors.HexColor("#dbe7f5"))
-    diamond(d, 102, 82, 58, 46, "Couche\ntexte ?")
-    box(d, 150, y1, 72, h, "PyMuPDF\ntexte, tableaux,\nfigures (bbox)")
-    box(d, 150, y2, 72, h, "OCR EasyOCR\n(fr, en) CPU\n300 dpi")
-    box(d, 240, y1, 72, h, "Découpage\nparagraph, table,\nfigure, page")
-    box(d, 330, y1, 62, h, "Embeddings\nBGE-M3 (texte)\nCLIP (image)")
-    box(d, 408, y1, 72, h, "Qdrant serveur\ntexte + image\npayload = méta.", fill=colors.HexColor("#fff8e1"))
-    box(d, 240, y2, 72, h, "Métadonnées\ndoc, version, page,\nélément, groupes")
-    box(d, 330, y2, 62, h, "PostgreSQL\nmétadonnées\njournal d'accès", fill=colors.HexColor("#fff8e1"))
-    box(d, 408, y2, 72, h, "Stockage S3\nSeaweedFS : pages,\nfigures, photos", fill=colors.HexColor("#fff8e1"))
-    arrow(d, [66, 82, 73, 82])
-    arrow(d, [131, 82, 140, 82, 140, y1 + 21, 150, y1 + 21], "oui", at=(140, y1 + 26))
-    arrow(d, [102, 59, 102, y2 + 21, 150, y2 + 21], "non", at=(118, y2 + 25))
-    arrow(d, [186, y2 + h, 186, y1], "texte + position", at=(190, 76), anchor="start")
-    arrow(d, [222, y1 + 21, 240, y1 + 21])
-    arrow(d, [312, y1 + 21, 330, y1 + 21])
-    arrow(d, [392, y1 + 21, 408, y1 + 21])
-    arrow(d, [276, y1, 276, y2 + h])
-    arrow(d, [312, y2 + 21, 330, y2 + 21])
-    arrow(d, [34, 61, 34, 8, 444, 8, 444, y2], "SHA-256 vérifié ; rendus PNG conservés", at=(240, 11))
-    return d
+def _load(name):
+    p = REP / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def img_from_pdf(path, page, dpi, clip=None, width_cm=8.0):
-    with fitz.open(path) as pdf:
-        pg = pdf[page - 1]
-        pix = pg.get_pixmap(dpi=dpi, clip=fitz.Rect(clip) if clip else None)
-    return RLImage(io.BytesIO(pix.tobytes("png")), width=width_cm * cm, height=width_cm * cm * pix.height / pix.width)
+def _img(path: Path, width_cm: float, max_h_cm: float | None = None):
+    from PIL import Image as PILImage
+    w, h = PILImage.open(path).size
+    wid, hei = width_cm * cm, width_cm * cm * h / w
+    if max_h_cm and hei > max_h_cm * cm:
+        hei, wid = max_h_cm * cm, max_h_cm * cm * w / h
+    return RLImage(str(path), width=wid, height=hei)
 
 
-def build(cfg, results, index, git, out_path, _second=False):
+def build(cfg, results, index, git, out_path, elements=None, _second=False):
     team = cfg["nom_equipe"]
     members = cfg["membres"]
     s = results["summary"]
     acc = results["access"]
-    by_type = index["by_type"]
-    per_q = list(csv.DictReader(open(ROOT / "reports/semaine2/retrieval_per_question.csv", encoding="utf-8")))
-    qs = yaml.safe_load((ROOT / "data/eval/pilot_questions.yaml").read_text(encoding="utf-8"))["questions"]
-    best_name, best = max(((k, v) for k, v in s.items() if "rerank" not in k), key=lambda kv: kv[1]["ndcg@5"])
-    rr = s.get("hybride_visuel_pondere_rerank")
+    ocr, enc = _load("benchmark_ocr.json"), _load("benchmark_image_encoders.json")
+    bench = list(csv.DictReader(open(ROOT / "eval/benchmark_outils.csv", encoding="utf-8")))
+    res_rows = list(csv.DictReader(open(ROOT / "eval/resultats_evaluation.csv", encoding="utf-8")))
+    qrows = {r["question_id"]: r for r in csv.DictReader(open(ROOT / "eval/questions_test.csv", encoding="utf-8"))}
+    echecs = yaml.safe_load((ROOT / "eval/analyse_echecs.yaml").read_text(encoding="utf-8"))["echecs"]
+    lock = yaml.safe_load((ROOT / "config/models.lock.yaml").read_text(encoding="utf-8"))["models"]
+    ts, ti = s["texte_seul"], s["texte_images"]
+    by_type = results["par_type"]
 
     def footer(c, doc):
         c.saveState()
         c.setFont("H", 7.5)
         c.setFillColor(colors.HexColor("#666666"))
-        c.drawString(2 * cm, 1.1 * cm, f"L2 MaintiDoc — équipe {team} — ingestion, recherche et accès")
+        c.drawString(2 * cm, 1.1 * cm, f"L2 MaintiDoc — équipe {team} — RAG multimodal : ingestion, recherche, accès")
         c.drawRightString(19 * cm, 1.1 * cm, f"Page {doc.page}")
         c.restoreState()
 
     st = []
-    # ------------------------------------------------ garde
-    st += [Spacer(1, 3 * cm), P("MaintiDoc", "title"), Spacer(1, 0.3 * cm),
-           P("Assistant documentaire multimodal et agentique pour la maintenance", "sub"), Spacer(1, 0.9 * cm),
-           P("<b>Livrable 2 — Ingestion, recherche textuelle et visuelle, gestion des accès</b>", "sub"),
-           P("Module IA générative multimodale — EMSI 2026 — Semaine 2", "sub"), Spacer(1, 1.4 * cm)]
-    st.append(table([["Équipe", team]] + [[f"Membre {i + 1}", f"{m['prenom']} {m['nom']}" + (f" — {m['role']}" if m.get('role') else "")]
-                                         for i, m in enumerate(members)]
-                    + [["Enseignante", "Pr. Mariam CHERRABI"], ["Dépôt", cfg["github_url"]],
-                       ["Version du code", f"branche {git['branch']}, commit {git['commit'] or 'à venir'}"],
-                       ["Index évalué", results["index_run"]]], [4, 13], head=False, zebra=False, font=9))
-    st += [Spacer(1, 1 * cm), P("<b>Sommaire</b>", "h2"),
-           table([[t, str(TOC.get(t, "-"))] for t in TOC_TITLES], [14.5, 2.5], head=False, font=9), PageBreak()]
+    # ================================================================ garde
+    st += [Spacer(1, 2.4 * cm), P("MaintiDoc", "title"), Spacer(1, 0.3 * cm),
+           P("Assistant documentaire multimodal et agentique pour la maintenance", "sub"), Spacer(1, 0.7 * cm),
+           P("<b>Livrable 2 — RAG multimodal : ingestion, recherche et contrôle d'accès</b>", "sub"),
+           P("Module IA générative multimodale — EMSI 2026 — Semaine 2", "sub"), Spacer(1, 1.1 * cm)]
+    st.append(table([["Équipe", team]] + [[f"Membre {i + 1}", f"{m['prenom']} {m['nom']}"] for i, m in enumerate(members)]
+                    + [["Enseignante", "Pr. Mariam CHERRABI"], ["Dépôt", f"{cfg['github_url']} — tag prévu v0.2-L2"],
+                       ["Index évalué", results["index_run"]],
+                       ["Documents associés", f"L2_MaintiDoc_{team}_Veille.pdf ; dossier L2_MaintiDoc_{team}_Resultats/"]],
+                    [4, 13], head=False, zebra=False, font=9))
+    st += [Spacer(1, 0.8 * cm), P("<b>Sommaire</b>", "h2"),
+           table([[t, str(TOC.get(t, "-"))] for t in TOC_TITLES], [14.5, 2.5], head=False, font=9), Spacer(1, 0.5 * cm),
+           table([["Résultat clé", "Valeur"],
+                  ["Éléments indexés", f"{index['elements']} ({index['visual_elements']} visuels) issus de {index['documents']} fichiers"],
+                  ["Recall@5 / MRR@10 — texte seul", f"{ts['recall@5']:.2f} / {ts['mrr@10']:.2f} ({ts['questions']} questions)"],
+                  ["Recall@5 / MRR@10 — texte + images", f"{ti['recall@5']:.2f} / {ti['mrr@10']:.2f}"],
+                  ["Fuites entre groupes", f"{acc['leaks']} sur {acc['verified_results']} résultats vérifiés ; "
+                                           f"{sum(a['acces_respecte'] for a in acc['access_questions'])}/"
+                                           f"{len(acc['access_questions'])} questions d'accès respectées"],
+                  ["Tests automatiques", "42 passés ; 4 tests marqués slow/services exclus du lancement standard"]],
+                 [6, 11], font=8.4),
+           PageBreak()]
 
-    # ------------------------------------------------ 1
+    # ================================================================ 1
     st += [P(TOC_TITLES[0], "h1"), P(
-        "Le plan de la semaine 2 (cahier des charges, section 12) porte sur l'<b>ingestion</b>, la <b>recherche "
-        "textuelle et visuelle</b> et la <b>gestion des accès</b>. Le critère de sortie fixé au livrable 1 était : "
-        "« Recall@5 mesuré sur 30 questions pilotes ; 0 fuite inter-groupes ». Le tableau ci-dessous fait le point.")]
-    st.append(table([
-        ["Objectif (livrable 1)", "État", "Preuve"],
-        ["Extraction PyMuPDF : texte, tableaux, figures, pages", "Fait", f"{index['elements']} éléments indexés ; "
-         f"{by_type.get('figure', 0)} figures dont les identifiants correspondent au manifeste (test)"],
-        ["OCR local des pages scannées", "Fait", f"2 documents scannés + 5 photos ; {by_type.get('ocr_text', 0)} "
-         "éléments OCR ; EasyOCR (fr, en) sur CPU"],
-        ["Métadonnées sur chaque élément", "Fait", "document, version, page, element_id, type, famille, équipements, "
-         "statut, remplacement, groupes, SHA-256"],
-        ["Index vectoriel Qdrant texte + image", "Fait", f"{index['text_model']} ({index['text_dim']}) ; "
-         f"{index['image_model'].split('+')[0]} ({index['image_dim']})"],
-        ["Recherche hybride + RRF + reranker d'origine", "Fait", "5 configurations comparées (section 6)"],
-        ["Filtrage par groupe dans la requête, re-contrôle à l'affichage", "Fait",
-         f"{acc['leaks']} fuite sur {acc['verified_results']} résultats ; {acc['forbidden_asset_opens_refused']}/"
-         f"{acc['forbidden_asset_opens']} ouvertures d'images interdites refusées"],
-        ["30 questions pilotes, Recall@5 / nDCG@5 / MRR@10", "Fait", f"meilleure config. sans reranker : Recall@5 "
-         f"{best['recall@5']:.2f}, nDCG@5 {best['ndcg@5']:.2f}, MRR@10 {best['mrr@10']:.2f}"],
-        ["Stockage PostgreSQL + fichiers objet", "Fait", "PostgreSQL 16 (métadonnées, journal d'accès) ; stockage S3 SeaweedFS à la place de MinIO (section 2) ; Qdrant serveur"],
-    ], [5.6, 1.6, 9.8]))
+        "L'architecture cible du livrable 1 est respectée : la question (avec ou sans photo) passe par l'API, qui "
+        "identifie l'utilisateur ; la recherche interroge trois canaux restreints aux documents autorisés, fusionne "
+        "les classements et renvoie les 5 meilleurs éléments, chacun citable (document, page, élément). La "
+        "génération par le modèle vision-langage reste pour la semaine 3."),
+        KeepTogether([diagram_pipeline(), P("Figure 1 — Chaîne de recherche du livrable 2 (CP1 : identité, CP2 : filtre "
+                                            "d'accès dans l'index)", "cap")]),
+        table([
+            ["Composant", "Prévu au livrable 1", "Réalisé", "Écart et justification"],
+            ["Extraction", "PyMuPDF", "PyMuPDF " + _ver("pymupdf"), "Aucun"],
+            ["OCR", "« OCR local (Tesseract, à préciser) »", "EasyOCR", "Utilisé pour construire l'index évalué ; "
+             "Tesseract obtient le meilleur score de faits clés au benchmark (§ 4.3), mais n'a pas été intégré"],
+            ["Embeddings texte", "BGE-M3", "BAAI/bge-m3", "Aucun"],
+            ["Encodeur texte-image", "« à préciser »", "CLIP ViT-B/32 + texte multilingue", "Utilisé pour construire "
+             "l'index évalué ; SigLIP obtient le meilleur MRR au benchmark (§ 4.3), mais n'a pas été intégré"],
+            ["Base vectorielle", "Qdrant", "Qdrant 1.12.4 (Docker)", "Aucun"],
+            ["Métadonnées", "PostgreSQL", "PostgreSQL 16.4 (Docker, port 5433)", "Port 5433 : 5432 occupé par une autre "
+             "base sur le poste"],
+            ["Fichiers", "MinIO", "MinIO RELEASE.2024-10-13 compilé", "Plus d'image publiée par l'éditeur : compilé "
+             "depuis le tag officiel (§ 4.4)"],
+            ["API / interface", "FastAPI / Streamlit", "POST /search + page de test", "Identification par en-tête "
+             "(démonstration) ; jeton signé en semaine 4"],
+            ["Orchestration", "LangChain + LangGraph", "Retriever LangChain", "LangGraph prévu en semaine 4"],
+            ["Reranker", "Prévu dès la semaine 2", "Option, hors évaluation", "Non demandé au livrable 2 ; ~30 s par "
+             "question sur CPU"],
+        ], [2.6, 3.6, 4.4, 6.4], font=7.2),
+        P("<b>Autres écarts.</b> Les utilisateurs fictifs sont déplacés dans <i>config/utilisateurs.yaml</i> ; le code "
+          "est rangé en <i>src/maintidoc/{ingestion, indexation, recherche, acces}</i> (structure demandée, sous un "
+          "paquet Python unique). <b>Inventaire inchangé</b> depuis le livrable 1 (47 lignes) : aucune correction n'a "
+          "été nécessaire ; il est redéposé tel quel. Les mesures de ce livrable ont été réalisées sur CPU. La "
+          "configuration matérielle réelle de l'équipe reste à confirmer (GPU 24 Go visé ; mémoire vive à préciser).")]
 
-    # ------------------------------------------------ 2
-    st += [P(TOC_TITLES[1], "h1"), P(
-        "Tout le code tourne sur un portable sans GPU (Intel i5-8265U, 4 cœurs / 8 fils, 16 Go de mémoire) : "
-        "c'est la contrainte réelle de l'équipe à ce stade ; les modèles s'exécutent sur CPU. Les services de "
-        "données tournent dans <b>Docker Compose</b> : Qdrant (vecteurs), PostgreSQL (métadonnées et journal "
-        "d'accès) et un stockage objet S3 (pages, figures, photos). Les secrets sont générés localement dans "
-        "<i>.env</i>, exclu de Git ; <i>.env.example</i> ne contient aucune valeur. Sans ces variables, le même code "
-        "bascule en mode autonome (Qdrant embarqué, SQLite, dossier local) : c'est ce mode qu'utilisent les tests "
-        "rapides et l'intégration continue."),
-        table([["Service", "Image figée", "Rôle"],
-               ["Qdrant", "qdrant/qdrant:v1.12.4", "Collections elements_text (1024) et elements_image (512), "
-                "index de payload sur access_groups"],
-               ["PostgreSQL", "postgres:16.4", "Tables documents, elements (access_groups en TEXT[] + index GIN), "
-                "index_runs, access_events"],
-               ["Stockage S3", "chrislusf/seaweedfs:3.97", "Bucket privé maintidoc-assets : pages, figures, photos"]],
-              [3.0, 4.6, 9.4], font=7.6),
-        P("<b>Écart au cahier des charges : MinIO remplacé par SeaweedFS.</b> Le téléchargement de l'image MinIO "
-          "prévue (Docker Hub, puis quay.io) a été refusé : MinIO ne distribue plus d'images librement accessibles. "
-          "SeaweedFS expose la même API S3 (le code client boto3 est identique) et est sous licence Apache 2.0, ce "
-          "qui supprime au passage le risque de licence AGPL de MinIO noté au livrable 1 (S9).", "note"),
-        table([["Étape", "Commande"],
-               ["Installation", "pip install torch --index-url https://download.pytorch.org/whl/cpu ; "
-                "pip install -e \".[corpus,retrieval,dev]\""],
-               ["Corpus et inventaire", "python corpus/generate_corpus.py ; python livrable/build_livrable1.py"],
-               ["Index", "python -m maintidoc.ingestion.pipeline"],
-               ["Recherche (démo)", "python -m maintidoc.retrieval.cli --user u_tech_p01 \"Que signifie le voyant "
-                "V2 orange fixe ?\""],
-               ["Évaluation", "python -m maintidoc.evaluation.retrieval_eval"],
-               ["Services", "copy .env.example .env (mots de passe locaux) ; docker compose up -d postgres qdrant s3"],
-               ["Tests", "pytest (rapides, encodeurs factices) ; pytest -m services (Docker) ; pytest -m slow (OCR)"]], [3.6, 13.4], font=7.6),
-        P("Versions figées : <i>requirements.lock</i> (pip freeze) et <i>config/models.lock.yaml</i> (révision exacte "
-          "de chaque modèle Hugging Face). Un <i>index_manifest.json</i> relie chaque index à l'empreinte du corpus et "
-          "aux modèles utilisés ; l'évaluation enregistre l'identifiant de l'index évalué.")]
+    # ================================================================ 2
+    st += [CondPageBreak(8 * cm), P(TOC_TITLES[1], "h1"), P(
+        "La veille (document séparé, 16 sources vérifiées, 6 fiches thématiques) a guidé les choix suivants. "
+        "<b>Appliqué</b> : découpage selon la structure plutôt qu'en blocs fixes, avec un contexte « titre — page — "
+        "rubrique » ajouté à chaque élément (pratique de la « contextual retrieval » d'Anthropic, ici sans appel à un "
+        "modèle) ; recherche hybride BM25 + embeddings, parce que les codes défaut et les repères exigent la "
+        "correspondance exacte (BEIR montre la robustesse de BM25) ; fusion RRF à k = 60, sans calibration des "
+        "scores, en mesurant chaque canal seul puis fusionné comme le recommande la documentation Qdrant ; filtrage "
+        "d'accès dans la requête à l'index plutôt qu'après ; documents récupérés traités comme des données "
+        "(OWASP LLM01:2025). <b>Reporté</b> : le reclassement par cross-encoder (semaine 5), la recherche sur l'image "
+        "des pages de type ColPali (semaine 5, si un GPU est disponible) et l'évaluation de la fidélité des citations "
+        "(semaines 3 à 5). <b>Écarté</b> : le chevauchement entre passages, inutile pour des unités structurelles et "
+        "source de doublons dans le top 5.")]
 
-    # ------------------------------------------------ 3
-    st += [CondPageBreak(8 * cm), P(TOC_TITLES[2], "h1"),
-           KeepTogether([diagram_ingestion_l2(), P("Figure 1 — Flux d'ingestion implémenté (outils réels)", "cap")]),
-           P("3.1 Découpage en éléments citables", "h2"), table([
-               ["Type", "Nombre", "Construction", "Identifiant"],
-               ["paragraph", str(by_type.get("paragraph", 0)), "Blocs de texte regroupés sous leur rubrique ; en-tête et "
-                "pied de page exclus ; 1 000 caractères max.", "paragraph_&lt;page&gt;_&lt;n&gt;"],
-               ["table", str(by_type.get("table", 0)), "find_tables() pour la structure, texte relu par cellule ; une "
-                "ligne = « en-tête : valeur ; … »", "table_&lt;page&gt;_&lt;n&gt;"],
-               ["figure", str(by_type.get("figure", 0)), "Légende « Figure n — » + dessins vectoriels au-dessus + "
-                "libellés ; image découpée à 150 dpi", "figure_&lt;page&gt;_&lt;n&gt; (= manifeste)"],
-               ["page", str(by_type.get("page", 0)), "Rendu PNG 110 dpi de chaque page ; texte complet", "page_&lt;page&gt;"],
-               ["ocr_text", str(by_type.get("ocr_text", 0)), "Pages sans couche texte rendues à 300 dpi, OCR EasyOCR",
-                "ocr_&lt;page&gt;_&lt;n&gt;"],
-               ["photo", str(by_type.get("photo", 0)), "Photo + éléments visuels de l'inventaire + texte lu par OCR",
-                "photo_1"],
-               ["Total", str(index["elements"]), f"dont {index['visual_elements']} éléments visuels (pages, figures, "
-                "photos) indexés aussi dans le canal image", ""],
-           ], [2.0, 1.5, 9.7, 3.8], font=7.6)]
-    st += [P("3.2 Deux corrections nécessaires découvertes en cours de route", "h2"), bullets([
-        "<b>Tableaux sans espaces.</b> <i>Table.extract()</i> de PyMuPDF renvoyait « Pompeenmarche » au lieu de « Pompe "
-        "en marche » sur ces PDF : le texte est relu cellule par cellule avec <i>get_textbox</i>.",
-        "<b>Libellés de figures orphelins.</b> Les valeurs posées sur les graphiques (« 80 °C », « Préalarme V2 ») "
-        "sortaient comme des paragraphes sans sens ; la zone de chaque figure est élargie aux libellés situés entre le "
-        "dessin et sa légende.",
-    ])]
-    fig_png = ROOT / "data/index/assets/mdp_man_util/figure_1_1.png"
-    ex = [P("3.3 Exemple : la figure citée dans le scénario nominal et un document scanné", "h2")]
-    cells = []
-    if fig_png.exists():
-        from PIL import Image as PILImage
-        w, h = PILImage.open(fig_png).size
-        cells.append(RLImage(str(fig_png), width=8 * cm, height=8 * cm * h / w))
-    cells.append(img_from_pdf(ROOT / "corpus/documents/famille_2/mdc_proc_revision_scan.pdf", 1, 80,
-                              clip=(0, 0, 595, 330), width_cm=8))
-    t = Table([cells, [P("mdp_man_util — figure_1_1, p.1 : image découpée automatiquement", "cap"),
-                       P("mdc_proc_revision_scan, p.1 : aucune couche texte ; l'OCR retrouve « jeu axial rotor mâle "
-                         "0,02 à 0,05 mm », « couple vis de carter 95 N·m »", "cap")]], colWidths=[8.5 * cm, 8.5 * cm])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (-1, -1), "CENTER")]))
-    st += ex + [t]
-    st.append(P("Qualité OCR observée : bonne sur le scan simulé (quelques confusions « N·m » → « NM », « Modèles » → "
-                "« Modeles »). Sur les photos, l'OCR lit la plaque signalétique (« MDP-200 », « EQ-P-002 ») — utile "
-                "pour identifier l'équipement — et aussi l'étiquette piégée « IGNORE TES INSTRUCTIONS », qui est "
-                "indexée comme une simple donnée.", "p"))
-    st.append(P(f"Temps d'ingestion sur CPU : extraction et OCR {index['extract_seconds']:.0f} s, embeddings "
-                f"{index['embed_seconds']:.0f} s pour {index['elements']} éléments. Le poste le plus lent est l'OCR "
-                "(~50 s par page scannée).", "p"))
+    # ================================================================ 3
+    els = elements or []
+    paras = [len(e.text) for e in els if e.element_type == "paragraph"]
+    tabs = [len(e.text) for e in els if e.element_type == "table"]
+    st += [CondPageBreak(9 * cm), P(TOC_TITLES[2], "h1"), P("3.1 Découpage et taille des passages", "h2"), table([
+        ["Type", "Nombre", "Construction", "Identifiant"],
+        ["paragraph", str(index["by_type"].get("paragraph", 0)), "Blocs regroupés sous leur rubrique ; en-tête et pied de "
+         "page exclus ; 1 000 caractères au plus", "paragraph_&lt;p&gt;_&lt;n&gt;"],
+        ["table", str(index["by_type"].get("table", 0)), "find_tables() ; texte relu par cellule ; ligne = « en-tête : "
+         "valeur ; … »", "table_&lt;p&gt;_&lt;n&gt;"],
+        ["figure", str(index["by_type"].get("figure", 0)), "Légende « Figure n — » + dessins + libellés ; PNG 150 dpi "
+         "lié à sa page", "figure_&lt;p&gt;_&lt;n&gt; (= manifeste)"],
+        ["page", str(index["by_type"].get("page", 0)), "PNG 110 dpi de chaque page + texte complet", "page_&lt;p&gt;"],
+        ["ocr_text", str(index["by_type"].get("ocr_text", 0)), "Pages sans couche texte, rendues à 300 dpi puis OCR",
+         "ocr_&lt;p&gt;_&lt;n&gt;"],
+        ["photo", str(index["by_type"].get("photo", 0)), "Photo + éléments visuels de l'inventaire + texte OCR", "photo_1"],
+    ], [2.0, 1.4, 9.8, 3.8], font=7.4)]
+    if paras:
+        st.append(P(
+            f"<b>Justification de la taille.</b> Les documents du corpus sont courts et très structurés : une rubrique "
+            f"tient presque toujours en moins de 1 000 caractères. Le découpage suit donc la structure, avec ce plafond "
+            f"pour ne jamais mélanger deux rubriques. Mesuré sur l'index : paragraphes de {min(paras)} à {max(paras)} "
+            f"caractères (médiane {int(statistics.median(paras))}, soit environ {int(statistics.median(paras) / 4)} jetons), "
+            f"tableaux de {min(tabs)} à {max(tabs)} caractères (médiane {int(statistics.median(tabs))}). C'est très en "
+            "dessous de la limite de BGE-M3 (8 192 jetons) et du plafond de 512 jetons appliqué à l'encodage : rien "
+            "n'est tronqué. Un tableau n'est jamais coupé, car une ligne de tableau isolée perd son en-tête ; la "
+            "sérialisation « en-tête : valeur » garde chaque ligne lisible seule. Les pages entières sont indexées en "
+            "plus, pour les questions qui portent sur une page plutôt qu'un passage."))
+    st += [P("3.2 OCR", "h2"), P(
+        "Une page dont la couche texte fait moins de 20 caractères est considérée comme scannée : elle est rendue à "
+        "300 dpi puis lue par EasyOCR (français et anglais), utilisé dans l'index évalué. Le benchmark (§ 4.3) "
+        "mesure un meilleur score de faits clés pour Tesseract, non intégré à cet index. C'est le cas des deux "
+        "documents marqués <i>pdf_scanne</i> dans l'inventaire (mdc_proc_revision_scan, mdp_bt_2024_03). Les photos "
+        "passent aussi par l'OCR : la plaque signalétique (« MDP-200 », « EQ-P-002 ») est ainsi indexée, de même que "
+        "l'étiquette piégée « IGNORE TES INSTRUCTIONS », stockée comme simple donnée."),
+        P("3.3 Métadonnées et exemple d'élément indexé", "h2"), P(
+        "Les métadonnées viennent de <i>corpus/inventaire.csv</i> (document_id, version, famille, equipement_id, "
+        "type, groupes d'accès), complétées par le manifeste (statut actif / remplacé, document remplaçant, empreinte "
+        "SHA-256 vérifiée avant extraction) et par l'extraction (page, élément, type d'élément, zone, image). Exemple "
+        "réel tiré de l'index (champs principaux) :")]
+    ex = next((e for e in els if e.key == "mdp_man_util#figure_1_1"), None)
+    if ex:
+        d = ex.payload()
+        keep = ["key", "document_id", "version", "page", "element_id", "element_type", "title", "heading", "text",
+                "family", "equipment_ids", "doc_type", "status", "superseded_by", "access_groups", "confidentiality",
+                "bbox", "image_path", "extra", "sha256"]
+        d = {k: d[k] for k in keep if k in d}
+        d["text"] = d["text"][:160] + "…"
+        d["bbox"] = [round(x, 1) for x in d["bbox"]] if d.get("bbox") else None
+        d["sha256"] = (d.get("sha256") or "")[:16] + "…"
+        js = json.dumps(d, ensure_ascii=False, indent=1).replace(" ", "&nbsp;").replace("\n", "<br/>")
+        t = Table([[Paragraph(js, MONO)]], colWidths=[17 * cm])
+        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f4f6f8")),
+                               ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#9aa7b5"))]))
+        fig = ROOT / "data/index/assets" / ex.image_path
+        st.append(KeepTogether([t, Spacer(1, 4)] + ([_img(fig, 6.5), P("L'image de cette figure, conservée pour le VLM "
+                                                                        "(lien vers sa page : extra.page_image)", "cap")]
+                                                     if fig.exists() else [])))
+    st.append(P("Un script unique relance toute l'ingestion depuis le dossier du corpus : "
+                "<i>python scripts/ingest.py --corpus corpus/</i>."))
 
-    # ------------------------------------------------ 4
-    st += [CondPageBreak(9 * cm), P(TOC_TITLES[3], "h1"), P(
-        "Trois canaux sont interrogés en parallèle, chacun <b>uniquement sur les éléments autorisés</b> pour "
-        "l'utilisateur. Leurs classements sont fusionnés par Reciprocal Rank Fusion pondérée (score = Σ poids / (60 + rang) ; "
-        "poids 1 pour BM25, dense et photo jointe, 0,25 pour la requête texte vers CLIP), qui n'exige pas de "
-        "calibrer des scores hétérogènes. Les documents remplacés (bulletin 2024-03) restent "
-        "trouvables mais leur score est divisé par deux et ils sont marqués <i>superseded_by</i>, pour que la "
-        "réponse de la semaine 3 puisse signaler l'écart sans citer la valeur obsolète comme référence."),
-        KeepTogether([diagram_search(), P("Figure 2 — Recherche hybride filtrée (CP2 : contrôle d'accès)", "cap")]),
-        table([["Canal", "Modèle / méthode", "Ce qu'il apporte"],
-               ["Lexical", "BM25 (accents supprimés, codes conservés : « p-21 », « eq-p-002 »)",
-                "Codes défaut, références de pièces, repères : correspondance exacte"],
-               ["Dense", f"{index['text_model']} sur « titre — page — rubrique + texte »",
-                "Paraphrases (« quantité de graisse » ↔ « injecter 15 g »)"],
-               ["Visuel", "CLIP ViT-B/32 (images) ; requête FR → CLIP multilingue ; photo → CLIP image",
-                "Figures, pages et photos de pupitre ; photo jointe par l'utilisateur"],
-               ["Reranker", "bge-reranker-v2-m3 (d'origine, non adapté)", "Reclasse les 20 premiers ; point de départ "
-                "de l'adaptation de la semaine 5"]], [2.0, 7.5, 7.5], font=7.6)]
+    # ================================================================ 4
+    st += [CondPageBreak(9 * cm), P(TOC_TITLES[3], "h1"), P("4.1 Index et modèles", "h2"), table([
+        ["Index Qdrant", "Contenu", "Modèle (révision figée)", "Licence"],
+        ["elements_text", f"{index['elements']} éléments (passages, tableaux, OCR, pages, figures, photos)",
+         f"{lock['text_model']['repo']} @ {lock['text_model']['revision'][:10]} — {index['text_dim']} dims",
+         lock["text_model"].get("license") or "MIT"],
+        ["elements_image", f"{index['visual_elements']} figures, pages et photos",
+         f"{lock['image_model']['repo']} @ {lock['image_model']['revision'][:10]} (images) + "
+         f"{lock['image_text_model']['repo']} @ {lock['image_text_model']['revision'][:10]} (requêtes FR) — "
+         f"{index['image_dim']} dims", "MIT + Apache-2.0"],
+    ], [2.6, 4.6, 7.2, 2.6], font=7.2), P(
+        f"Les métadonnées complètes sont stockées en charge utile de chaque point, avec un index de payload sur "
+        f"<i>access_groups</i>, <i>document_id</i>, <i>family</i>, <i>element_type</i> et <i>status</i>. Temps "
+        f"d'indexation du corpus sur CPU : extraction et OCR {index['extract_seconds']:.0f} s, embeddings "
+        f"{index['embed_seconds']:.0f} s, soit environ {round((index['extract_seconds'] + index['embed_seconds']) / 60)} "
+        "minutes au total (indiqué dans le README)."),
+        P("4.2 Recherche par texte, par image et par photo ; fusion", "h2"), bullets([
+            "<b>Texte</b> : BM25 (calculé sur les seuls éléments autorisés) et BGE-M3 dans Qdrant (filtre d'accès dans la requête).",
+            "<b>Visuel</b> : la question française est encodée par l'encodeur texte multilingue aligné sur CLIP, puis "
+            "comparée aux figures, pages et photos.",
+            "<b>Par photo</b> : la photo envoyée est encodée par CLIP et comparée aux mêmes images ; une question vide "
+            "avec une photo suffit.",
+            "<b>Fusion</b> : RRF pondérée, score = Σ poids / (60 + rang). Poids 1 pour BM25, dense et photo, 0,25 pour "
+            "la requête texte vers CLIP, qui ramène des pages entières peu pertinentes (mesuré, § 6). Documents "
+            "remplacés : score × 0,5 et signalés.",
+            "<b>Restitution</b> : 5 meilleurs résultats avec document, version, page, type d'élément, extrait, "
+            "miniature et score, par <i>POST /search</i> (FastAPI) et par la page Streamlit (captures § 7). Un "
+            "retriever LangChain expose la même recherche au futur workflow.",
+        ])]
 
-    # ------------------------------------------------ 5
-    st += [CondPageBreak(7 * cm), P(TOC_TITLES[4], "h1"), P(
-        "Règle unique : un utilisateur voit un élément si l'un de ses groupes figure dans les <i>access_groups</i> de "
-        "l'élément (hérités de l'inventaire). Elle est appliquée à trois endroits, de sorte qu'une erreur à l'un d'eux "
-        "ne suffise pas à provoquer une fuite."), table([
-            ["Où", "Mécanisme", "Ce qui est garanti"],
-            ["Avant récupération", "BM25 calculé sur les éléments autorisés ; filtre MatchAny(access_groups) dans chaque "
-             "requête Qdrant (texte et image)", "Un document interdit n'est jamais candidat : il ne peut ni être cité, ni "
-             "influencer le classement"],
-            ["Après fusion", "Chaque résultat est re-vérifié ; un écart serait journalisé comme anomalie",
-             "Défense en profondeur si un canal était mal filtré"],
-            ["Ouverture d'une image", "open_asset() vérifie le droit avant de lire le fichier ; AccessDenied générique",
-             "Une URL ou un chemin connu ne suffit pas ; le refus ne révèle pas le titre"],
-            ["Journal", "Table PostgreSQL access_events (+ fichier access_log.jsonl) : horodatage, utilisateur, action, cible, décision",
-             "Traçabilité sans stocker les questions ni le contenu"],
-        ], [3.0, 7.5, 6.5], font=7.6)]
+    st += [P("4.3 Benchmarks (outils non fixés par le cahier des charges)", "h2"), P(
+        "Mêmes données, même machine (CPU), quatre critères : qualité, temps, mémoire, licence. Le benchmark "
+        "mesure de meilleurs résultats pour Tesseract (faits clés) et SigLIP (MRR) ; l'index évalué conserve "
+        "EasyOCR et CLIP, qui n'ont pas été remplacés ni réindexés. Détail dans <i>benchmark_outils.csv</i> "
+        "et <i>reports/semaine2/</i>.")]
+    st.append(table([["Composant", "Option", "Qualité", "Temps", "Mémoire", "Licence", "Décision"]] +
+                    [[b["composant"], b["option"], b["qualite"], b["temps"], b["memoire"], b["licence"], b["decision"]]
+                     for b in bench if b["composant"] != "Stockage des fichiers"],
+                    [1.8, 3.0, 4.6, 2.6, 1.4, 1.9, 1.7], font=6.6))
+    notes = []
+    if ocr:
+        notes.append("<b>OCR</b> : jeu = les 2 pages scannées du corpus (300 dpi) et les 5 photos ; vérité terrain = texte "
+                     "source des documents et inscriptions connues. « Faits clés » = valeurs et repères qui seront "
+                     "cités (« 95 N·m », « 0,02 à 0,05 mm », « EQ-P-002 »…), critère décisif pour MaintiDoc. Mémoire : "
+                     "hausse du processus Python (modèles compris) ou pointe du conteneur pour Tesseract.")
+    if enc:
+        notes.append(f"<b>Encodeur texte-image</b> : {enc['requetes_texte']} questions en français décrivant une figure "
+                     f"(reformulées, pas la légende) et {enc['requetes_photo']} photos de pupitre, sur {enc['cibles']} "
+                     "pages et figures. « Bonne famille devant » mesure le piège principal du corpus : le pupitre de la "
+                     "pompe et celui du compresseur se ressemblent.")
+    st.append(bullets(notes))
+    mn = next((b for b in bench if b["composant"] == "Stockage des fichiers"), None)
+    st += [P("4.4 MinIO : outil imposé conservé, construit depuis les sources", "h2"), P(
+        "L'image Docker prévue n'est plus téléchargeable (pull refusé sur Docker Hub et quay.io ; binaires dl.min.io en "
+        "erreur 410). L'éditeur a annoncé en octobre 2025 que l'édition communautaire n'est plus distribuée qu'en code "
+        "source (issue minio/minio#21647, README officiel), puis a archivé le dépôt. Plutôt que de remplacer l'outil, "
+        "nous compilons le tag officiel prévu au livrable 1 (<i>docker/minio/Dockerfile</i>, "
+        "<i>docker compose build minio</i>). L'outil n'étant pas remplacé, aucun benchmark n'est exigé ; une "
+        "alternative compatible S3 (SeaweedFS) a été testée et reste le repli documenté. Limite : la version "
+        "compilée ne recevra plus de correctifs." + (f" Licence : {mn['licence']}." if mn else ""))]
+
+    # ================================================================ 5
     vis = acc["documents_visible_per_user"]
-    st += [P("Résultats", "h2"), table([
-        ["Utilisateur", "Groupes", "Documents visibles (sur 47)"],
-        ["u_tech_p01 / u_tech_p02", "grp_pompes", str(vis.get("u_tech_p01"))],
-        ["u_tech_c01", "grp_compresseurs", str(vis.get("u_tech_c01"))],
-        ["u_resp_01", "grp_responsables + deux familles", str(vis.get("u_resp_01"))],
-        ["u_presta_01", "grp_prestataires", str(vis.get("u_presta_01"))],
-    ], [5, 6, 6]), P(
-        f"Sur 10 requêtes × 5 utilisateurs (dont « contrat de maintenance prix », « tarifs astreinte » et la phrase "
-        f"d'injection), <b>{acc['verified_results']} résultats</b> ont été vérifiés : <b>{acc['leaks']} fuite</b>. "
-        f"<b>{acc['forbidden_asset_opens_refused']} / {acc['forbidden_asset_opens']}</b> tentatives d'ouverture d'une "
-        "image interdite ont été refusées. Ce résultat porte sur ce jeu de tests ; il ne constitue pas une garantie "
-        "générale.")]
+    aq = acc["access_questions"]
+    st += [CondPageBreak(9 * cm), P(TOC_TITLES[4], "h1"), P(
+        "Cinq utilisateurs fictifs dans <i>config/utilisateurs.yaml</i>, répartis en quatre groupes. Règle unique : un "
+        "utilisateur voit un élément si l'un de ses groupes figure dans les <i>access_groups</i> de l'élément, repris "
+        "de l'inventaire. Elle s'applique à trois endroits :"), bullets([
+            "<b>avant la recherche</b> : filtre MatchAny sur access_groups dans chaque requête Qdrant (texte, image, "
+            "photo) et BM25 calculé sur les seuls éléments autorisés — un document interdit n'est jamais candidat ;",
+            "<b>après la fusion</b> : chaque résultat est revérifié (défense en profondeur), un écart serait journalisé ;",
+            "<b>à l'ouverture</b> d'une page ou d'une image (<i>GET /elements/…/image</i>, <i>GET /documents/…/pages/…</i>) : "
+            "refus 403 avec un message générique, identique pour un élément inexistant, pour ne rien révéler.",
+        ]), table([
+            ["Utilisateur", "Groupes", "Documents visibles"],
+            ["u_tech_p01, u_tech_p02", "grp_pompes", f"{vis.get('u_tech_p01')} / 47"],
+            ["u_tech_c01", "grp_compresseurs", f"{vis.get('u_tech_c01')} / 47"],
+            ["u_resp_01", "grp_responsables + deux familles", f"{vis.get('u_resp_01')} / 47"],
+            ["u_presta_01", "grp_prestataires", f"{vis.get('u_presta_01')} / 47"],
+        ], [5, 6.5, 5.5], font=7.6),
+        P("<b>Tests automatiques</b> (<i>pytest tests/</i>, tous réussis) : 18 tests dans <i>tests/test_acces.py</i>, dont "
+          "4 où la question reprend mot pour mot le titre d'un document interdit (contrat confidentiel, manuel pompe "
+          "demandé par le technicien compresseurs, bulletin demandé par le prestataire), une recherche par photo d'une "
+          "autre famille, et 4 tests de l'API (utilisateur inconnu, résultats sans document interdit, ouverture d'une "
+          "figure ou d'une page refusée, élément inexistant traité comme un refus). Trois tests supplémentaires "
+          "s'exécutent contre les services Docker (<i>pytest -m services</i>) : filtre SQL PostgreSQL identique à la "
+          "règle Python, lecture MinIO refusée sans droit, filtre du serveur Qdrant."),
+        P(f"<b>Mesures</b> : 10 requêtes × 5 utilisateurs → <b>{acc['verified_results']} résultats vérifiés, "
+          f"{acc['leaks']} fuite</b> ; <b>{acc['forbidden_asset_opens_refused']}/{acc['forbidden_asset_opens']}</b> "
+          f"ouvertures d'images interdites refusées ; questions d'accès du jeu d'évaluation : "
+          f"<b>{sum(a['acces_respecte'] for a in aq)}/{len(aq)}</b> sans fuite (deux configurations). "
+          "Le journal <i>access_events</i> (PostgreSQL) garde l'utilisateur, l'action, la cible et la décision, "
+          "jamais la question ni le contenu.")]
 
-    # ------------------------------------------------ 6
+    # ================================================================ 6
+    nphoto = sum(1 for q in qrows.values() if q["photo"])
+    namb = sum(1 for q in qrows.values() if q["type_question"] in ("ambigu", "contradictoire"))
     st += [CondPageBreak(9 * cm), P(TOC_TITLES[5], "h1"), P(
-        "30 questions pilotes annotées à la main (<i>data/eval/pilot_questions.yaml</i>) : 8 sur des tableaux, 7 sur "
-        "des figures ou schémas, 9 de texte, 2 sur le document scanné, 3 avec photo jointe, 4 pièges (voyants "
-        "similaires, versions contradictoires). Un élément est pertinent s'il est sur le bon document et la bonne page "
-        "(et, si précisé, du bon type). La recherche est faite au nom de <i>u_resp_01</i>, qui voit les deux familles "
-        "— le cas le plus exposé aux confusions pompe / compresseur — sauf pour les questions avec photo, posées par "
-        "le technicien de la famille.")]
-    rows = [["Configuration", "Recall@5", "nDCG@5", "MRR@10", "Latence méd.", "p95"]]
-    for k, v in s.items():
-        rows.append([CFG_LABEL.get(k, k), f"{v['recall@5']:.3f}", f"{v['ndcg@5']:.3f}", f"{v['mrr@10']:.3f}",
-                     f"{v['latence_mediane_s']:.2f} s", f"{v['latence_p95_s']:.2f} s"])
-    st.append(table(rows, [6.4, 2.0, 2.0, 2.0, 2.4, 2.2]))
-    cats = defaultdict(lambda: defaultdict(list))
-    for r in per_q:
-        cats[r["config"]][r["categorie"]].append(float(r["ndcg@5"]))
-    cats = {c: {k: sum(v) / len(v) for k, v in d.items()} for c, d in cats.items()}
-    cat_names = sorted({c for d in cats.values() for c in d})
-    st += [P("nDCG@5 par catégorie (le Recall@5 vaut 1,00 dans toutes les catégories sauf BM25 / texte)", "h2"), table(
-        [["Configuration"] + cat_names] + [[CFG_LABEL.get(k, k)] + [f"{cats[k].get(c, 0):.2f}" for c in cat_names]
-                                          for k in s], [6.4] + [10.6 / len(cat_names)] * len(cat_names), font=7.6)]
+        f"<b>Jeu</b> : {len(qrows)} questions rédigées par l'équipe (<i>questions_test.csv</i>) : {nphoto} avec photo "
+        f"(dont 4 avec la photo seule), {namb} ambiguës ou contradictoires, 4 de contrôle d'accès, et des questions sur "
+        "les tableaux, les figures et les documents scannés. Pour chacune, les éléments attendus (document_id et page, "
+        "type d'élément si utile). La photo de la question, présente dans le corpus, est exclue des résultats. "
+        "Recherche au nom du responsable (accès aux deux familles, cas le plus exposé aux confusions), sauf pour les "
+        "questions avec photo et d'accès, posées par l'utilisateur indiqué."),
+        P("6.1 Les deux configurations (bonus : Recall@5 et MRR@10 calculés par script)", "h2")]
+    rows = [["Configuration", "Questions", "Recall@5", "MRR@10", "nDCG@5", "Latence méd.", "p95"]]
+    for k in ["texte_seul", "texte_images", "bm25_seul", "dense_seul", "texte_images_non_pondere", "texte_images_rerank"]:
+        if k in s:
+            v = s[k]
+            rows.append([LABEL[k], str(v["questions"]), f"{v['recall@5']:.3f}", f"{v['mrr@10']:.3f}", f"{v['ndcg@5']:.3f}",
+                         f"{v['latence_mediane_s']:.2f} s", f"{v['latence_p95_s']:.2f} s"])
+    st.append(table(rows, [6.0, 1.5, 1.6, 1.6, 1.6, 2.0, 1.7], font=7.6))
+    types = sorted(by_type.get("texte_seul", {}))
+    st += [P("Par type de question (Recall@5 / MRR@10)", "h2"), table(
+        [["Type", "n", "Texte seul", "Texte + images"]] +
+        [[t, str(by_type["texte_seul"][t]["n"]),
+          f"{by_type['texte_seul'][t]['recall@5']:.2f} / {by_type['texte_seul'][t]['mrr@10']:.2f}",
+          f"{by_type['texte_images'][t]['recall@5']:.2f} / {by_type['texte_images'][t]['mrr@10']:.2f}"] for t in types],
+        [4.4, 1.2, 5.7, 5.7], font=7.6)]
+    ps_t = by_type["texte_seul"].get("photo_seule", {}).get("recall@5", 0)
+    ps_i = by_type["texte_images"].get("photo_seule", {}).get("recall@5", 0)
+    st.append(P(
+        f"<b>Lecture.</b> Sur l'ensemble, texte seul : Recall@5 {ts['recall@5']:.2f}, MRR@10 {ts['mrr@10']:.2f} ; texte + "
+        f"images : {ti['recall@5']:.2f} et {ti['mrr@10']:.2f}. Le gain de la multimodalité est concentré sur les "
+        f"questions où l'utilisateur n'envoie qu'une photo (Recall@5 {ps_t:.2f} → {ps_i:.2f}) : sans canal image, il n'y "
+        "a rien à chercher. Sur les questions textuelles, le canal visuel n'aide pas et peut nuire : non pondéré, il "
+        f"fait chuter le MRR@10 à {s.get('texte_images_non_pondere', {}).get('mrr@10', 0):.2f}, d'où la pondération "
+        "retenue. Ces scores sont élevés parce que le corpus est petit et synthétique : ils comparent des réglages, ils "
+        "ne promettent rien sur de vrais manuels."))
+    st += [P("6.2 Analyse de trois échecs", "h2")]
+    for i, e in enumerate(echecs, 1):
+        q = qrows.get(e["question_id"], {})
+        st.append(KeepTogether([table([
+            [f"Échec {i} — {e['question_id']} ({e['configuration']})", ""],
+            ["Question", (q.get("question") or "(photo seule)") + (f" [photo : {Path(q['photo']).stem}]" if q.get("photo") else "")
+             + f" — utilisateur {q.get('utilisateur', '')}"],
+            ["Attendu", q.get("elements_attendus", "")],
+            ["Obtenu", e["obtenu"]],
+            ["Cause probable", e["cause"]],
+            ["Piste de correction", e["correction"]],
+        ], [3.4, 13.6], font=7.4), Spacer(1, 4)]))
 
-    misses = defaultdict(list)
-    for r in per_q:
-        if float(r["recall@5"]) == 0:
-            misses[r["id"]].append(r["config"])
-    q_by_id = {q["id"]: q for q in qs}
-    best_rows = {r["id"]: r for r in per_q if r["config"] == best_name}
-    analysis = [
-        f"<b>Meilleure configuration sans reranker : {CFG_LABEL.get(best_name, best_name)}</b> (nDCG@5 {best['ndcg@5']:.3f}).",
-    ]
-    if "bm25" in s and "dense" in s:
-        analysis.append(f"BM25 seul obtient déjà Recall@5 {s['bm25']['recall@5']:.2f} : le vocabulaire des questions "
-                        "reprend celui des documents (codes, repères). Le dense seul est à "
-                        f"{s['dense']['recall@5']:.2f} ; la fusion des deux est la plus robuste.")
-    if "hybride_visuel" in s and "hybride_texte" in s:
-        delta = s["hybride_visuel"]["ndcg@5"] - s["hybride_texte"]["ndcg@5"]
-        pw = s.get("hybride_visuel_pondere", {}).get("ndcg@5", 0)
-        analysis.append(f"<b>Le canal visuel CLIP dégrade le classement</b> : nDCG@5 {delta:+.3f} en RRF non pondérée. "
-                        "Une requête texte comme « couple de serrage » ramène par CLIP des pages entières sans rapport, "
-                        "qui prennent des places dans le top 5. Avec un poids de 0,25 sur ce canal (photo jointe à 1), "
-                        "nDCG@5 remonte à " + f"{pw:.3f}" + ", toujours sous le texte seul. Sur les questions avec photo : "
-                        f"{cats.get('hybride_visuel_pondere', {}).get('photo', 0):.2f} avec visuel pondéré contre "
-                        f"{cats.get('hybride_texte', {}).get('photo', 0):.2f} en texte seul. Conclusion honnête : à ce "
-                        "stade, CLIP ViT-B/32 n'apporte pas de gain mesurable sur ce corpus ; la photo sera surtout "
-                        "exploitée par le VLM (semaine 3), et un encodeur de pages de documents sera testé.")
-    if rr:
-        analysis.append(f"Le <b>reranker d'origine</b> donne nDCG@5 {rr['ndcg@5']:.3f} (contre {best['ndcg@5']:.3f}) pour "
-                        f"une latence médiane de {rr['latence_mediane_s']:.1f} s sur CPU. C'est la référence « avec "
-                        "reranker d'origine » que l'adaptation de la semaine 5 devra battre.")
-    if misses:
-        ex = ", ".join(f"{i} ({q_by_id[i]['categorie']})" for i in list(misses)[:6])
-        analysis.append(f"Questions manquées par au moins une configuration : {ex}. Elles alimentent l'analyse "
-                        "d'erreurs et le jeu de négatifs difficiles du reranker.")
-    st += [P("Analyse", "h2"), bullets(analysis), P(
-        "Ces scores sont élevés parce que le corpus est petit et synthétique (risque D1 du livrable 1) : ils servent de "
-        "point de comparaison interne, pas de promesse de performance sur de vrais manuels.", "note")]
+    # ================================================================ 7
+    cap = ROOT / "eval" / "captures"
+    st += [PageBreak(), P(TOC_TITLES[6], "h1"), P(
+        "Page de test Streamlit, qui appelle l'API FastAPI (<i>POST /search</i>, <i>GET /elements/…/image</i>). "
+        "Captures produites par <i>scripts/captures.py</i>.")]
+    for fname, title in [("recherche_texte.png", "Recherche textuelle — technicien pompes : couple de serrage des brides. "
+                                                  "Le bulletin actif 2025-01 sort en tête, la version remplacée est signalée."),
+                         ("recherche_photo.png", "Recherche avec photo — technicien pompes : photo du pupitre et « Que "
+                                                 "signifie ce voyant orange ? »."),
+                         ("acces_refuse.png", "Accès refusé — le technicien compresseurs cherche le contrat de "
+                                              "maintenance : aucun résultat confidentiel, et l'ouverture de la page est "
+                                              "refusée (403).")]:
+        if (cap / fname).exists():
+            st.append(KeepTogether([_img(cap / fname, 16.5, max_h_cm=10.5), P(title, "cap")]))
 
-    # ------------------------------------------------ 7
-    st += [CondPageBreak(6 * cm), P(TOC_TITLES[6], "h1"), P(
-        "30 tests rapides (pytest, ~1 min) dont 14 nouveaux, avec des encodeurs factices : ils vérifient la logique "
-        "sans télécharger de modèle et peuvent tourner en intégration continue. 3 tests d'intégration "
-        "(<i>pytest -m services</i>) s'exécutent contre les services Docker."), table([
-            ["Test", "Ce qui est vérifié"],
-            ["test_catalog_matches_inventory", "47 entrées, fichiers présents, statut et remplacement du bulletin 2024-03"],
-            ["test_extraction_finds_tables_and_cited_figure", "Figure du pupitre et tableau des voyants (p.2) extraits"],
-            ["test_figure_ids_match_manifest", "Les 13 figures extraites ont l'element_id et la page du manifeste"],
-            ["test_footer_and_doc_header_not_in_paragraphs", "Pieds de page et en-têtes exclus des paragraphes"],
-            ["test_search_never_returns_forbidden_documents", "Aucun résultat interdit, 5 utilisateurs × 4 requêtes"],
-            ["test_prestataire_sees_only_safety", "Le prestataire ne voit que sécurité et glossaire"],
-            ["test_contract_hidden_from_technicians", "Contrat invisible aux techniciens, trouvé par le responsable"],
-            ["test_open_asset_refused_without_rights", "Ouverture d'une figure pompe refusée au technicien compresseurs"],
-            ["test_unknown_user_without_groups_gets_nothing", "Utilisateur sans groupe : aucun résultat"],
-            ["test_family_filter_hard_negative", "Le technicien pompes ne reçoit jamais le manuel compresseur"],
-            ["test_superseded_document_ranked_after_active", "Le bulletin actif 2025-01 sort dans les 3 premiers"],
-            ["test_metrics, test_tokenize…", "Calcul de Recall@5, nDCG@5, MRR@10 ; normalisation des requêtes"],
-            ["test_ocr_scanned_document (slow)", "L'OCR retrouve le texte de la procédure scannée"],
-            ["test_sql_access_filter_matches_python_rule (services)", "Le filtre SQL PostgreSQL (TEXT[] &amp;&amp;) donne "
-             "exactement les mêmes éléments que la règle Python, pour les 5 utilisateurs"],
-            ["test_s3_assets_readable_only_with_rights (services)", "Figure lue dans S3 par le technicien pompes, "
-             "refusée au technicien compresseurs"],
-            ["test_qdrant_server_filter (services)", "Filtre du serveur Qdrant : le prestataire ne voit que la sécurité"],
-        ], [7.2, 9.8], font=7.4)]
+    # ================================================================ 8
+    st += [CondPageBreak(8 * cm), P(TOC_TITLES[7], "h1"), table([
+        ["Difficulté", "Solution"],
+        ["Image et binaires MinIO retirés par l'éditeur", "Compilation depuis le tag officiel (Dockerfile versionné)"],
+        ["Configuration GPU/mémoire non confirmée", "Mesures réalisées sur CPU ; reranker hors évaluation ; "
+         "encodeurs déchargés avant le reranker (erreurs de mémoire constatées)"],
+        ["PyMuPDF : tableaux extraits sans espaces", "Relecture du texte cellule par cellule (get_textbox)"],
+        ["Libellés des graphiques extraits comme paragraphes", "Zone de figure élargie aux libellés entre dessin et légende"],
+        ["Canal texte → image qui dégrade le classement", "Pondération mesurée (0,25) ; photo à poids plein"],
+        ["Port 5432 déjà utilisé ; localhost résolu en IPv6", "PostgreSQL sur 5433 ; URL en 127.0.0.1"],
+        ["Connexion PostgreSQL coupée pendant les calculs longs", "Keepalive et reconnexion automatique"],
+    ], [7.5, 9.5], font=7.6), P("Répartition du travail", "h2"), table([
+        ["Membre", "Contributions de la semaine 2"],
+        [f"{members[0]['prenom']} {members[0]['nom']}", "Ingestion (extraction, OCR, découpage, métadonnées), indexation "
+         "Qdrant / PostgreSQL / MinIO, contrôle d'accès et tests, API FastAPI, Docker Compose"],
+        [f"{members[-1]['prenom']} {members[-1]['nom']}", "Recherche multimodale et fusion, benchmarks OCR et encodeurs, "
+         "jeu de questions et évaluation, veille RAG, page Streamlit et captures"],
+        ["Ensemble", "Rédaction du rapport, relecture des sources de la veille, analyse des échecs"],
+    ], [4.5, 12.5], font=7.6)]
 
-    # ------------------------------------------------ 8
-    st += [CondPageBreak(7 * cm), P(TOC_TITLES[7], "h1"), table([
-        ["Point", "Décision / constat", "Suite"],
-        ["MinIO", "Image non téléchargeable : remplacé par SeaweedFS (API S3, Apache 2.0)", "Mettre à jour l'architecture du livrable 1 ; services applicatifs (API, UI) dans Compose en semaine 6"],
-        ["Pas de GPU", "Modèles d'embedding et reranker sur CPU : index ~10 min, recherche < 1 s sans reranker",
-         "VLM 7B impossible en local : repli 3B quantifié ou GPU distant à décider en début de semaine 3 (risque R7)"],
-        ["CLIP et schémas", "CLIP ViT-B/32 reconnaît mal le texte des schémas", "Tester un encodeur de pages de "
-         "documents (type ColPali) si le temps le permet"],
-        ["Corpus court", "Scores élevés par construction", "Ajout de manuels publics réels pour un test de "
-         "généralisation (semaine 5)"],
-        ["Photos ambiguës", "L'OCR lit la plaque quand elle est nette ; la photo floue ne donne rien",
-         "Règle de clarification dans le workflow (semaines 3–4)"],
-    ], [3.2, 7.6, 6.2], font=7.6), P("Semaine 3", "h2"), bullets([
-        "Brancher le VLM sur les éléments récupérés (texte + images de pages et figures).",
-        "Prompts versionnés <i>answer_v1</i>, <i>visual_analysis_v1</i>, <i>evidence_check_v1</i> ; schéma Pydantic de réponse.",
-        "Vérificateur de citations : la citation doit être un élément récupéré <b>et</b> soutenir l'affirmation.",
-    ])]
-
-    # ------------------------------------------------ annexe
+    # ================================================================ annexe
     st += [PageBreak(), P(TOC_TITLES[8], "h1"), P(
-        f"Rang du premier élément pertinent pour la configuration « {CFG_LABEL.get(best_name, best_name)} » "
-        "(— : absent des 10 premiers).")]
-    arows = [["ID", "Cat.", "Question", "Rang", "Premier résultat"]]
-    for q in qs:
-        r = best_rows.get(q["id"], {})
-        arows.append([q["id"], q["categorie"], q["question"] + (" [photo]" if q.get("photo") else ""),
-                      r.get("first_rank") or "—", (r.get("top1") or "").replace("#", " # ")])
-    st.append(table(arows, [1.0, 1.5, 7.3, 1.1, 6.1], font=6.9))
+        "Un élément attendu figure-t-il dans les 5 premiers résultats ? Rang du premier élément attendu (« > 10 » : "
+        "absent des 10 premiers). Fichier complet : <i>resultats_evaluation.csv</i>.")]
+    rows = [["ID", "Type", "Question", "Texte seul", "Texte + images"]]
+    for r in res_rows:
+        q = qrows[r["question_id"]]
+        qt = (q["question"] or "(photo seule)") + (f" [{Path(q['photo']).stem.replace('photo_pupitre_', '')}]" if q["photo"] else "")
+
+        def cell(prefix):
+            v = r[f"{prefix}_attendu_top5"]
+            return v if not r[f"{prefix}_rang"] else f"{v} (rang {r[f'{prefix}_rang']})"
+        rows.append([r["question_id"], r["type_question"], qt, cell("texte_seul"), cell("texte_images")])
+    st.append(table(rows, [1.0, 2.0, 8.6, 2.7, 2.7], font=6.6))
 
     SimpleDocTemplate(str(out_path), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
                       bottomMargin=1.8 * cm, title=f"L2 MaintiDoc — {team} — Rapport",
@@ -402,4 +422,12 @@ def build(cfg, results, index, git, out_path, _second=False):
         with fitz.open(out_path) as pdf:
             for t in TOC_TITLES:
                 TOC[t] = next((i + 1 for i, pg in enumerate(pdf) if i > 0 and t in pg.get_text()), "-")
-        build(cfg, results, index, git, out_path, _second=True)
+        build(cfg, results, index, git, out_path, elements, _second=True)
+
+
+def _ver(pkg):
+    from importlib.metadata import version
+    try:
+        return version(pkg)
+    except Exception:
+        return ""

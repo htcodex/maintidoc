@@ -62,6 +62,8 @@ Légende : ✅ fait · 🔄 en cours · ⬜ à faire
 - ✅ BM25 + dense + visuel, RRF pondérée, reranker d'origine branché
 - ✅ 30 questions pilotes ; Recall@5 / nDCG@5 / MRR@10 ; 0 fuite inter-groupes → [reports/semaine2/](reports/semaine2/)
 
+> Livrable 3 : code des semaines 3 et 4 en place (génération sourcée, graphe LangGraph, serveur MCP, approbation, garde-fous). Restent les résultats sur GPU (notebooks/L3_execution_gpu.ipynb), la relecture manuelle et la vidéo.
+
 ### Semaine 3 — VLM et réponses sourcées
 - Service d'inférence Qwen2.5-VL-7B-Instruct (quantifié si nécessaire) ; limites d'image/contexte/tokens
 - `prompts/answer_v1.yaml`, `visual_analysis_v1.yaml`, `evidence_check_v1.yaml`, `ticket_draft_v1.yaml`
