@@ -5,8 +5,10 @@
 membres:
   - nom: MAHBOUB
     prenom: Ayman
+    contributions_l3: "50 % : responsable de l'agent LangGraph et des budgets, du serveur MCP, de la validation humaine et du ticket, des tests associés et de Docker Compose"
   - nom: ERRADHA
     prenom: Amine
+    contributions_l3: "50 % : responsable de la génération sourcée et de la vérification des citations, des garde-fous et tests d'injection, de l'interface, de l'évaluation des scénarios et du benchmark"
 
 # URL du dépôt GitHub (public, ou privé avec accès donné à l'enseignante).
 github_url: https://github.com/htcodex/maintidoc

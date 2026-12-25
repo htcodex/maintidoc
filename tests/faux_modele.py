@@ -6,7 +6,7 @@ from maintidoc.schemas import AnalyseVisuelle, BrouillonModele, ReponseModele, V
 
 def visuel(**kw):
     return AnalyseVisuelle(**{"lisible": True, "modele": "MDP-200", "repere_equipement": "EQ-P-002",
-                              "voyants_allumes": [{"repere": "V2", "couleur": "orange"}], "code_affiche": None,
+                              "voyants": [{"repere": "V2", "couleur": "orange", "allume": True}], "code_affiche": None,
                               "autres_textes": [], **kw})
 
 

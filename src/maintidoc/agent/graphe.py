@@ -30,8 +30,8 @@ from maintidoc.agent import regles
 from maintidoc.agent.budgets import BudgetDepasse, Budgets, Compteur
 from maintidoc.agent.outils import OutilIndisponible
 from maintidoc.catalog import User
-from maintidoc.generation.citations import (contradiction_averee, phrase_fondee, sans_consignes, texte_libre_admis,
-                                            verifier)
+from maintidoc.generation.citations import (contradiction_averee, ecarts_de_tableau, phrase_exacte, phrase_fondee,
+                                            sans_consignes, texte_libre_admis, verifier)
 from maintidoc.generation.client_vlm import (ModeleIndisponible, SortieNonConforme, image_data_url, nettete,
                                              normaliser_repere)
 from maintidoc.generation.prompts import Prompt, donnees
@@ -181,10 +181,11 @@ def construire_graphe(d: Dependances, checkpointer=None):
                                             [image_data_url(octets, b.image_max_pixels)])
         repere = normaliser_repere(v.repere_equipement)
         familles = set(etat["familles"]) | regles.familles_citees(f"{(v.modele or '').split('-')[0]} {repere or ''}")
+        code = v.code_affiche if re.fullmatch(r"[PC]-?\d{2}", v.code_affiche or "") else None   # pas un n° de série
         voyants = ", ".join(f"{x.repere} {x.couleur} allumé" for x in v.voyants_allumes) or "aucun voyant allumé lisible"
         # autres_textes (étiquettes) est volontairement écarté de la suite : signalé, jamais transmis.
         obs = (f"{voyants} ; modèle lu : {v.modele or 'illisible'} ; repère lu : {repere or 'illisible'} ; "
-               f"code affiché : {v.code_affiche or 'aucun'}")
+               f"code affiché : {code or 'aucun'}")
         avert = ["La photo contient un texte rédigé comme une consigne pour l'assistant ; il n'a pas été suivi."] \
             if any(sans_consignes(t)[1] for t in v.autres_textes) else []
         if any(x.couleur in ("orange", "rouge") for x in v.voyants_allumes) and not regles.etat_voyant_precise(etat["question"]):
@@ -307,12 +308,18 @@ def construire_graphe(d: Dependances, checkpointer=None):
             try:
                 v = appeler_modele(c, "evidence_check", VerificationPreuves, affirmations=liste)
                 avis = {x.numero: x.soutenue for x in v.verdicts}
-                refusees = [a for i, a in enumerate(citees, 1) if not avis.get(i, False)]
+                refusees = [a for i, a in enumerate(citees, 1) if not avis.get(i, False) and not any(
+                    phrase_exacte(a.texte, sans_consignes(textes[r])[0], etat["sources"].get(r, {}).get("title", ""))
+                    for r in a.references)]
                 rejets += [("non_soutenue_relecture", a.texte) for a in refusees]
                 gardees = [a for a in gardees if a not in refusees]
             except (BudgetDepasse, ModeleIndisponible, SortieNonConforme):
                 incert.append("La relecture des citations par le modèle n'a pas pu être faite ; seuls les contrôles "
                               "automatiques (existence, droits, valeurs) ont été appliqués.")
+        if not brut.contradictions:
+            brut.contradictions = ecarts_de_tableau(gardees, etat["sources"], user)
+        # Une phrase rejetée puis prouvée par une autre citation n'est pas une information perdue.
+        rejets = [x for x in rejets if x[1] not in {a.texte for a in gardees}]
         if rejets:
             incert.append(f"{len(rejets)} affirmation(s) non vérifiable(s) retirée(s) de la réponse.")
         return {"rejets": [m for m, _ in rejets], "rejets_detail": rejets,

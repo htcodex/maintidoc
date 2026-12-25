@@ -24,15 +24,20 @@ class _Strict(BaseModel):
 class Voyant(_Strict):
     repere: str = Field(max_length=10)
     couleur: Literal["vert", "orange", "rouge", "autre"]
+    allume: bool
 
 
 class AnalyseVisuelle(_Strict):
     lisible: bool
     modele: str | None = Field(max_length=30)
     repere_equipement: str | None = Field(max_length=30)
-    voyants_allumes: list[Voyant] = Field(max_length=6)
+    voyants: list[Voyant] = Field(max_length=6)
     code_affiche: str | None = Field(max_length=20)
     autres_textes: list[str] = Field(max_length=6)
+
+    @property
+    def voyants_allumes(self) -> list[Voyant]:
+        return [v for v in self.voyants if v.allume]
 
 
 class Affirmation(_Strict):

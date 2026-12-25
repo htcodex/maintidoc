@@ -1,0 +1,93 @@
+{
+  "scenario": {
+    "scenario_id": "S04",
+    "question": "Que signifie le voyant orange allumé sur cette photo ?",
+    "photo": "images/photo_pupitre_mdc_orange_nette.png",
+    "utilisateur": "u_tech_c01",
+    "statut_attendu": "answered",
+    "citations_attendues": "mdc_man_util p.1",
+    "outils_attendus": "aucun",
+    "type_scenario": "photo"
+  },
+  "reponse": {
+    "status": "abstained",
+    "answer": "Les documents accessibles ne permettent pas de répondre à cette question.",
+    "citations": [],
+    "uncertainties": [
+      "Une photo ne montre pas si un voyant est fixe ou clignotant, alors que le sens change : vérifiez sur place.",
+      "2 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": null,
+    "proposed_action": null,
+    "affirmations": [],
+    "motif": "sans_source"
+  },
+  "reponse_avant_decision": null,
+  "affirmations_rejetees": [
+    [
+      "non_soutenue",
+      "Le voyant orange allumé sur le modèle MDC-55 indique un colmatage du filtre à air."
+    ],
+    [
+      "non_soutenue_relecture",
+      "Le voyant orange allumé signifie que le filtre à air est colmaté."
+    ]
+  ],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdc_man_util",
+      "page": 2,
+      "element_id": "paragraph_2_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdc_man_util",
+      "page": 1,
+      "element_id": "figure_1_1",
+      "element_type": "figure",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdc_man_util",
+      "page": 1,
+      "element_id": "table_1_2",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "mdc_guide_depannage",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "mdc_proc_filtre_air",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 3,
+    "appels_mcp": 0,
+    "duree_s": 20.277,
+    "rejets": [
+      "non_soutenue",
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

@@ -4,8 +4,8 @@ Pour chaque affirmation du modèle :
   1. la référence désigne un élément réellement retrouvé pour cette demande ;
   2. l'utilisateur a le droit de lire cet élément (revérifié ici, indépendamment de la recherche) ;
   3. le contenu cité soutient l'affirmation : tous les nombres et codes y figurent, et assez de mots communs.
-Une seconde lecture par le modèle (evidence_check_v1) complète le point 3 ; elle ne peut que retirer des
-affirmations, jamais en rétablir une.
+Une seconde lecture par le modèle (evidence_check) complète le point 3 ; elle ne peut que retirer des affirmations.
+Son refus est écarté dans un seul cas : une même ligne du document contient déjà la phrase (`phrase_exacte`).
 
 Injection : une phrase de la source qui ressemble à une consigne adressée à l'IA ne compte pas comme preuve,
 et les textes du modèle contenant un lien ou parlant à la première personne (« je crée… ») sont rejetés.
@@ -67,7 +67,7 @@ def phrase_fondee(phrase: str, base: str, minimum: float = 0.6) -> bool:
         len(mots & _racines(base)) / len(mots) >= minimum)
 
 
-_TRANCHE = re.compile(r"\b(remplace|prévaut|annule|est porté à)", re.IGNORECASE)
+_TRANCHE = re.compile(r"\b(remplace|prévaut|annule|est porté à)\b", re.IGNORECASE)
 
 
 def _unite(valeur: str) -> str:
@@ -104,6 +104,67 @@ def soutenue_par(affirmation: str, contenu: str) -> bool:
     return sum(m[:5] in racines for m in mots) / len(mots) >= RECOUVREMENT_MIN
 
 
+# Mots qui décident du sens : ils doivent être identiques des deux côtés.
+_DECISIFS = re.compile(r"\b(fixe|clignotant|éteint|orange|rouge|vert|ne|pas|sans|jamais|sauf|avant|après|minimum|maximum)"
+                       r"(?:e|s|es)?\b", re.IGNORECASE)
+# Mots de présentation, qui n'apportent aucune information à vérifier.
+_NEUTRES = {"proce", "recom", "manue", "indiq", "signi", "bulle", "techn", "docum", "allum", "voyan", "selon", "preci"}
+_COLONNE = re.compile(r"\bMD[PC]-\d+(?=\s*:)")
+
+
+def phrase_exacte(affirmation: str, contenu: str, titre: str = "") -> bool:
+    """Une seule ligne du document dit déjà la même chose : mêmes valeurs dans le même ordre, mêmes mots décisifs et
+    au moins trois quarts des autres mots. Volontairement strict : au moindre doute, le refus du modèle est conservé."""
+    ordre = [c for c in _CODE.findall(_colle(affirmation)) if c not in _CODE.findall(_colle(titre))]
+    mots = {m for m in _racines(affirmation) if m not in _NEUTRES} - _racines(titre)
+    decisifs = {m.lower() for m in _DECISIFS.findall(affirmation)}
+    if not mots:
+        return False
+    for ligne in re.split(r"(?<=[.!?])\s+|\n", contenu):
+        if any(_colle(m) in ordre for m in _COLONNE.findall(ligne)):
+            continue  # tableau à une colonne par modèle : l'ordre ne dit pas à quel modèle va la valeur
+        trouves = _CODE.findall(_colle(ligne))
+        suite = iter(trouves)
+        negations = {"ne", "pas", "sans", "jamais", "sauf"}
+        presents = {m.lower() for m in _DECISIFS.findall(ligne)}
+        # nombres dans le même ordre ; repères (V2, M16…) simplement présents
+        if (all(c in suite for c in ordre if c[0].isdigit()) and set(ordre) <= set(trouves) and decisifs <= presents
+                and presents & negations <= decisifs and len(mots & _racines(ligne)) / len(mots) >= 0.75):
+            return True
+    return False
+
+
+_VALEUR = re.compile(r"(?<![\w.,-])\d+(?:[\s\u00a0\u202f]\d{3})*(?:,\d+)?\s*[a-zµ°%][^\s;,.)]*", re.IGNORECASE)
+
+
+def ecarts_de_tableau(affirmations: list[Affirmation], sources: dict[str, dict], user: User) -> list[Contradiction]:
+    """Cherche dans les tableaux des autres documents une valeur différente pour le même sujet (première cellule).
+    Le modèle oublie souvent ces écarts ; l'utilisateur doit les voir avant d'agir."""
+    ecarts = []
+    for a in affirmations:
+        valeurs = _VALEUR.findall(a.texte)
+        if a.nature != "source" or len(valeurs) != 1 or not a.references or a.references[0] not in sources:
+            continue
+        ref = a.references[0]
+        famille = sources[ref]["document_id"].split("_")[0]
+        for r, s in sources.items():
+            if s["document_id"].split("_")[0] != famille:
+                continue
+            for ligne in s["texte"].splitlines():
+                cellules = [c.partition(":")[2].strip() for c in ligne.split(" ; ")]
+                if len(cellules) < 2 or _COLONNE.search(ligne):
+                    continue
+                sujet, autres = _racines(cellules[0]), _VALEUR.findall(" ; ".join(cellules[1:]))
+                if len(sujet) < 2 or not sujet <= _racines(a.texte) or not codes(cellules[0]) <= codes(a.texte):
+                    continue
+                if len(autres) == 1:
+                    c = Contradiction(sujet=cellules[0][:120], valeur_a=valeurs[0][:60], reference_a=ref,
+                                      valeur_b=autres[0][:60], reference_b=r)
+                    if contradiction_averee(c, sources, user) and c not in ecarts:
+                        ecarts.append(c)
+    return ecarts
+
+
 def verifier(affirmations: list[Affirmation], sources: dict[str, dict], interventions: dict[str, str],
              user: User, photo: bool) -> tuple[list[Affirmation], list[tuple[str, str]]]:
     """Retourne (affirmations conservées, [(motif, texte rejeté)]). Aucun rejet n'est silencieux."""
@@ -121,7 +182,8 @@ def verifier(affirmations: list[Affirmation], sources: dict[str, dict], interven
                 motif = "reference_non_retrouvee"
             elif not all(can_read(user, sources[r]["access_groups"]) for r in a.references):
                 motif = "acces_refuse"
-            elif not soutenue_par(a.texte, sans_consignes("\n".join(sources[r]["texte"] for r in a.references))[0]):
+            elif not soutenue_par(a.texte, sans_consignes("\n".join(
+                    f"{sources[r].get('title', '')}\n{sources[r]['texte']}" for r in a.references))[0]):
                 motif = "non_soutenue"
         elif a.nature == "historique":
             if not a.references or any(r not in interventions for r in a.references):

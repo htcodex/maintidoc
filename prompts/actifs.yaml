@@ -1,5 +1,5 @@
 # Version utilisée pour chaque prompt. Revenir en arrière = changer une ligne ici.
 answer: v2
-visual_analysis: v1
+visual_analysis: v2
 evidence_check: v2
 ticket_draft: v1

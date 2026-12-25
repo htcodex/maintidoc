@@ -1,0 +1,92 @@
+{
+  "scenario": {
+    "scenario_id": "S07",
+    "question": "Quel couple de serrage appliquer aux boulons de bride de refoulement M16 d'une pompe MDP ?",
+    "photo": "",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "answered",
+    "citations_attendues": "mdp_bt_2025_01 p.1",
+    "outils_attendus": "aucun",
+    "type_scenario": "contradictoire"
+  },
+  "reponse": {
+    "status": "abstained",
+    "answer": "Les documents accessibles ne permettent pas de répondre à cette question.",
+    "citations": [],
+    "uncertainties": [
+      "2 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": null,
+    "proposed_action": null,
+    "affirmations": [],
+    "motif": "sans_source"
+  },
+  "reponse_avant_decision": null,
+  "affirmations_rejetees": [
+    [
+      "non_soutenue",
+      "Le bulletin technique 2025-01 recommande un couple de serrage de 60 N·m pour les boulons de bride de refoulement M16."
+    ],
+    [
+      "non_soutenue_relecture",
+      "Le manuel de maintenance MDP-MAN-MAINT indique un couple de serrage de 45 N·m pour les boulons de bride de refoulement M16."
+    ]
+  ],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdp_bt_2025_01",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdp_man_maint",
+      "page": 1,
+      "element_id": "table_1_2",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdp_man_maint",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "mdp_proc_demontage_roulements",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "mdp_checklist_inspection",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "demande",
+    "outils": [],
+    "appels_modele": 2,
+    "appels_mcp": 0,
+    "duree_s": 9.143,
+    "rejets": [
+      "non_soutenue",
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

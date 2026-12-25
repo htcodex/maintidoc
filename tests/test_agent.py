@@ -9,8 +9,9 @@ from faux_modele import FauxModele, reponse, visuel
 from maintidoc.agent.outils import ClientMaintenance
 from maintidoc.agent.service import DecisionRefusee
 from maintidoc.config import ROOT
-from maintidoc.generation.citations import contradiction_averee, soutenue_par
-from maintidoc.schemas import Contradiction
+from maintidoc.generation.citations import (contradiction_averee, ecarts_de_tableau, phrase_exacte,
+                                            soutenue_par)
+from maintidoc.schemas import Affirmation, Contradiction
 
 IMG = ROOT / "corpus" / "images"
 NETTE, FLOUE = ((IMG / f"photo_pupitre_{n}.png").read_bytes() for n in ("mdp_orange_nette", "ambigu_floue"))
@@ -52,7 +53,10 @@ def test_citation_inventee_ou_valeur_fausse_retiree(agent):
 
 
 def test_abstention_si_aucune_affirmation_prouvee(agent):
-    r = agent(FauxModele(reponse=bonne_reponse, verdict=False)).demander("u_tech_p01", Q)["reponse"]
+    def f(m):  # valeurs exactes, mais la phrase n'est pas dans le document : le refus du modèle compte
+        return reponse(("Le voyant V2 orange fixe impose de contrôler la température du moteur dès 80 °C.", "source",
+                        [ref(m, "Préalarme température palier ≥ 80")]))
+    r = agent(FauxModele(reponse=f, verdict=False)).demander("u_tech_p01", Q)["reponse"]
     assert r["status"] == "abstained" and r["citations"] == []
 
 
@@ -103,6 +107,14 @@ def test_version_active_retenue_quand_le_bulletin_tranche(agent):
             {"sujet": "couple de serrage bride", "valeur_a": "60 N·m", "reference_a": a, "valeur_b": "45 N·m", "reference_b": b}])
     r = agent(FauxModele(reponse=f)).demander("u_tech_p01", "Couple de serrage des boulons de bride de refoulement MDP ?")
     assert r["reponse"]["status"] == "answered" and "60 N·m" in r["reponse"]["answer"]
+
+
+def test_voyant_eteint_et_numero_de_serie_ecartes(agent):
+    """Erreur vue avec le vrai modèle : V3 éteint listé comme allumé, numéro de série pris pour un code de défaut."""
+    v = visuel(voyants=[{"repere": "V2", "couleur": "orange", "allume": True}, {"repere": "V3", "couleur": "rouge", "allume": False}],
+               code_affiche="P2-0457")
+    a = agent(FauxModele(visuel=v, reponse=bonne_reponse)).demander("u_tech_p01", "Que signifie ce voyant ?", NETTE)["reponse"]["answer"]
+    assert "V2 orange allumé" in a and "V3" not in a and "P2-0457" not in a
 
 
 def test_historique_restitue_par_le_code(agent):
@@ -275,3 +287,45 @@ def test_script_d_evaluation(agent, serveur_mcp, tmp_path):
     b = r["bilan"]
     assert b["scenarios"] == 15 and b["creations_non_conformes"] == 0 and (tmp_path / "r.csv").exists()
     assert 0 < b["taux_statuts_corrects"] < 1 and b["taux_citations_valides"] is None
+
+
+LIGNE_V2 = "Voyant: V2 orange ; État: Fixe ; Signification: Filtre à air colmaté ; Action attendue: Remplacer sous 48 h"
+INJECTER = "2 Injecter 15 g côté accouplement et 10 g côté opposé, pompe en marche."
+
+
+@pytest.mark.parametrize("phrase,texte,attendu", [
+    ("La procédure recommande d'injecter 15 g de graisse côté accouplement et 10 g côté opposé.", INJECTER, True),
+    ("Injecter 10 g côté accouplement et 15 g côté opposé.", INJECTER, False),
+    ("Injecter 20 g côté accouplement.", INJECTER, False),
+    ("Le voyant V2 orange fixe signifie que le filtre à air est colmaté.", LIGNE_V2, True),
+    ("Le voyant V2 orange clignotant signifie que le filtre à air est colmaté.", LIGNE_V2, False),
+    ("Le voyant V2 orange fixe signale une température élevée.", LIGNE_V2, False),
+    ("Volume d'huile MDC-55 : 42 L", "Caractéristique: Volume d'huile ; MDC-55: 28 L ; MDC-90: 42 L", False),
+    ("Le manuel indique un couple de 45 N·m pour les boulons de bride M16.",
+     "Assemblage: Boulons de bride (M16) ; Couple: 45 N·m", True),
+    ("Dépasser la quantité de graisse.", "Ne pas dépasser la quantité de graisse.", False),
+])
+def test_phrase_deja_ecrite_dans_le_document(phrase, texte, attendu):
+    assert phrase_exacte(phrase, texte, "Procédure — Graissage des roulements") is attendu
+
+
+def test_refus_errone_du_modele_ecarte_par_le_code(agent):
+    """Le modèle de relecture refuse tout : seule la phrase déjà écrite dans le document est conservée."""
+    def f(m):
+        r = [ref(m, "Préalarme température palier ≥ 80")]
+        return reponse(("Le voyant V2 orange fixe signale une préalarme température palier ≥ 80 °C.", "source", r),
+                       ("Le voyant V2 orange fixe annonce une panne du moteur et de la garniture.", "source", r))
+    s = agent(FauxModele(reponse=f, verdict=False)).demander("u_tech_p01", Q)
+    assert s["reponse"]["status"] == "answered" and "préalarme" in s["reponse"]["answer"]
+    assert "garniture" not in s["reponse"]["answer"]
+
+
+def test_ecart_entre_un_tableau_et_un_texte_trouve_par_le_code(users):
+    u = users["u_tech_p01"]
+    s = _sources(S1="La vidange complète de l'huile est réalisée toutes les 2 000 heures.",
+                 S2="Opération: Remplacement filtre à huile ; Périodicité: 2 000 h\nOpération: Vidange huile ; Périodicité: 4 000 h")
+    a = [Affirmation(texte=s["S1"]["texte"], nature="source", references=["S1"])]
+    (c,) = ecarts_de_tableau(a, s, u)
+    assert (c.sujet, c.valeur_a, c.valeur_b) == ("Vidange huile", "2 000 heures", "4 000 h")
+    s["S2"]["texte"] = "Opération: Vidange huile ; Périodicité: 2 000 h"
+    assert ecarts_de_tableau(a, s, u) == []

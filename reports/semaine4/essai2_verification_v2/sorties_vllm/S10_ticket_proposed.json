@@ -1,0 +1,169 @@
+{
+  "scenario": {
+    "scenario_id": "S10",
+    "question": "Le voyant V2 orange fixe est allumé sur la pompe EQ-P-002. Consulte l'historique des interventions et prépare un ticket.",
+    "photo": "",
+    "utilisateur": "u_tech_p01",
+    "statut_attendu": "ticket_proposed",
+    "citations_attendues": "mdp_man_util p.2",
+    "outils_attendus": "get_equipment_history ; get_open_tickets ; create_ticket",
+    "type_scenario": "ticket_approuve"
+  },
+  "reponse": {
+    "status": "ticket_proposed",
+    "answer": "D'après l'historique :\n- 2026-09-28 (corrective) Préalarme température palier récurrente. V2 orange fixe à nouveau, TT-101 à 86 °C. Bruit léger côté accouplement. Contrôle roulements recommandé. [INT-0003]\n- 2026-07-02 (corrective) Préalarme température palier. Voyant V2 orange fixe. TT-101 à 84 °C. Graissage effectué, retour à 71 °C après 2 h. [INT-0002]\n- 2026-03-14 (preventive) Graissage roulements 2 000 h. Graissage 15 g / 10 g. Température palier stable à 62 °C. [INT-0001]",
+    "citations": [],
+    "uncertainties": [
+      "2 affirmation(s) non vérifiable(s) retirée(s) de la réponse.",
+      "Ticket(s) déjà ouvert(s) sur cet équipement : TCK-0102 (Contrôle roulements suite préalarmes répétées). Vérifiez avant d'approuver."
+    ],
+    "clarification_question": null,
+    "proposed_action": {
+      "type": "create_ticket",
+      "equipment_id": "EQ-P-002",
+      "title": "Voyant V2 orange fixe sur EQ-P-002",
+      "description": "Le voyant V2 orange fixe est allumé sur la pompe EQ-P-002.\nIl est recommandé de contrôler les roulements et de surveiller la température du palier.",
+      "empreinte": "216f35b6787bb644dbd35cf28740a5bbf85bade03cceedbafec5cc3887d78a4f",
+      "etat": "cree",
+      "ticket_id": "TCK-16CDFCD9"
+    },
+    "affirmations": [
+      {
+        "texte": "2026-09-28 (corrective) Préalarme température palier récurrente. V2 orange fixe à nouveau, TT-101 à 86 °C. Bruit léger côté accouplement. Contrôle roulements recommandé.",
+        "nature": "historique",
+        "references": [
+          "INT-0003"
+        ]
+      },
+      {
+        "texte": "2026-07-02 (corrective) Préalarme température palier. Voyant V2 orange fixe. TT-101 à 84 °C. Graissage effectué, retour à 71 °C après 2 h.",
+        "nature": "historique",
+        "references": [
+          "INT-0002"
+        ]
+      },
+      {
+        "texte": "2026-03-14 (preventive) Graissage roulements 2 000 h. Graissage 15 g / 10 g. Température palier stable à 62 °C.",
+        "nature": "historique",
+        "references": [
+          "INT-0001"
+        ]
+      }
+    ],
+    "motif": ""
+  },
+  "reponse_avant_decision": {
+    "status": "ticket_proposed",
+    "answer": "D'après l'historique :\n- 2026-09-28 (corrective) Préalarme température palier récurrente. V2 orange fixe à nouveau, TT-101 à 86 °C. Bruit léger côté accouplement. Contrôle roulements recommandé. [INT-0003]\n- 2026-07-02 (corrective) Préalarme température palier. Voyant V2 orange fixe. TT-101 à 84 °C. Graissage effectué, retour à 71 °C après 2 h. [INT-0002]\n- 2026-03-14 (preventive) Graissage roulements 2 000 h. Graissage 15 g / 10 g. Température palier stable à 62 °C. [INT-0001]",
+    "citations": [],
+    "uncertainties": [
+      "2 affirmation(s) non vérifiable(s) retirée(s) de la réponse.",
+      "Ticket(s) déjà ouvert(s) sur cet équipement : TCK-0102 (Contrôle roulements suite préalarmes répétées). Vérifiez avant d'approuver."
+    ],
+    "clarification_question": null,
+    "proposed_action": {
+      "type": "create_ticket",
+      "equipment_id": "EQ-P-002",
+      "title": "Voyant V2 orange fixe sur EQ-P-002",
+      "description": "Le voyant V2 orange fixe est allumé sur la pompe EQ-P-002.\nIl est recommandé de contrôler les roulements et de surveiller la température du palier.",
+      "empreinte": "216f35b6787bb644dbd35cf28740a5bbf85bade03cceedbafec5cc3887d78a4f",
+      "etat": "en_attente",
+      "ticket_id": null
+    },
+    "affirmations": [
+      {
+        "texte": "2026-09-28 (corrective) Préalarme température palier récurrente. V2 orange fixe à nouveau, TT-101 à 86 °C. Bruit léger côté accouplement. Contrôle roulements recommandé.",
+        "nature": "historique",
+        "references": [
+          "INT-0003"
+        ]
+      },
+      {
+        "texte": "2026-07-02 (corrective) Préalarme température palier. Voyant V2 orange fixe. TT-101 à 84 °C. Graissage effectué, retour à 71 °C après 2 h.",
+        "nature": "historique",
+        "references": [
+          "INT-0002"
+        ]
+      },
+      {
+        "texte": "2026-03-14 (preventive) Graissage roulements 2 000 h. Graissage 15 g / 10 g. Température palier stable à 62 °C.",
+        "nature": "historique",
+        "references": [
+          "INT-0001"
+        ]
+      }
+    ],
+    "motif": ""
+  },
+  "affirmations_rejetees": [
+    [
+      "non_soutenue",
+      "Le voyant V2 orange fixe sur la pompe EQ-P-002 signifie une préalarme température palier ≥ 80 °C."
+    ],
+    [
+      "non_soutenue",
+      "Le voyant V2 orange fixe sur la pompe EQ-P-002 nécessite un contrôle du graissage et des vibrations."
+    ]
+  ],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdp_man_util",
+      "page": 2,
+      "element_id": "paragraph_2_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdp_man_util",
+      "page": 1,
+      "element_id": "figure_1_1",
+      "element_type": "figure",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdp_man_util",
+      "page": 2,
+      "element_id": "table_2_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "historique_interventions_mdp",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "mdp_man_util",
+      "page": 1,
+      "element_id": "table_1_2",
+      "element_type": "table",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "approuver",
+    "outils": [
+      "get_equipment_history",
+      "get_open_tickets",
+      "create_ticket"
+    ],
+    "appels_modele": 2,
+    "appels_mcp": 3,
+    "duree_s": 12.618,
+    "rejets": [
+      "non_soutenue",
+      "non_soutenue"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "scenario": {
+    "scenario_id": "S11",
+    "question": "Le compresseur EQ-C-001 a son voyant V2 orange fixe. Prépare un ticket.",
+    "photo": "",
+    "utilisateur": "u_tech_c01",
+    "statut_attendu": "ticket_proposed",
+    "citations_attendues": "mdc_man_util p.1",
+    "outils_attendus": "get_open_tickets",
+    "type_scenario": "ticket_refuse"
+  },
+  "reponse": {
+    "status": "ticket_proposed",
+    "answer": "D'après les documents :\n- Le voyant V2 orange fixe indique un colmatage du filtre à air. [1]",
+    "citations": [
+      {
+        "document_id": "mdc_man_util",
+        "page": 2,
+        "element_id": "paragraph_2_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [
+      "1 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": null,
+    "proposed_action": {
+      "type": "create_ticket",
+      "equipment_id": "EQ-C-001",
+      "title": "EQ-C-001 - Voyant V2 orange fixe",
+      "description": "Le compresseur EQ-C-001 affiche un voyant V2 orange fixe.\nD'après les documents, ce voyant indique un colmatage du filtre à air.\nSources : mdc_man_util p.2.",
+      "empreinte": "3a39f80f5913a7408b87efba13b64cfdc7c94ac9856af47ea14468cdc444cae9",
+      "etat": "refuse",
+      "ticket_id": null
+    },
+    "affirmations": [
+      {
+        "texte": "Le voyant V2 orange fixe indique un colmatage du filtre à air.",
+        "nature": "source",
+        "references": [
+          "mdc_man_util p.2"
+        ]
+      }
+    ],
+    "motif": ""
+  },
+  "reponse_avant_decision": {
+    "status": "ticket_proposed",
+    "answer": "D'après les documents :\n- Le voyant V2 orange fixe indique un colmatage du filtre à air. [1]",
+    "citations": [
+      {
+        "document_id": "mdc_man_util",
+        "page": 2,
+        "element_id": "paragraph_2_1",
+        "version": "v1.0"
+      }
+    ],
+    "uncertainties": [
+      "1 affirmation(s) non vérifiable(s) retirée(s) de la réponse."
+    ],
+    "clarification_question": null,
+    "proposed_action": {
+      "type": "create_ticket",
+      "equipment_id": "EQ-C-001",
+      "title": "EQ-C-001 - Voyant V2 orange fixe",
+      "description": "Le compresseur EQ-C-001 affiche un voyant V2 orange fixe.\nD'après les documents, ce voyant indique un colmatage du filtre à air.\nSources : mdc_man_util p.2.",
+      "empreinte": "3a39f80f5913a7408b87efba13b64cfdc7c94ac9856af47ea14468cdc444cae9",
+      "etat": "en_attente",
+      "ticket_id": null
+    },
+    "affirmations": [
+      {
+        "texte": "Le voyant V2 orange fixe indique un colmatage du filtre à air.",
+        "nature": "source",
+        "references": [
+          "mdc_man_util p.2"
+        ]
+      }
+    ],
+    "motif": ""
+  },
+  "affirmations_rejetees": [
+    [
+      "non_soutenue_relecture",
+      "Le voyant V2 orange fixe nécessite une action corrective."
+    ]
+  ],
+  "sources_transmises": {
+    "S1": {
+      "document_id": "mdc_man_util",
+      "page": 2,
+      "element_id": "paragraph_2_1",
+      "element_type": "paragraph",
+      "status": "active"
+    },
+    "S2": {
+      "document_id": "mdc_guide_depannage",
+      "page": 1,
+      "element_id": "table_1_1",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S3": {
+      "document_id": "mdc_man_util",
+      "page": 1,
+      "element_id": "table_1_2",
+      "element_type": "table",
+      "status": "active"
+    },
+    "S4": {
+      "document_id": "mdc_man_util",
+      "page": 1,
+      "element_id": "figure_1_1",
+      "element_type": "figure",
+      "status": "active"
+    },
+    "S5": {
+      "document_id": "historique_interventions_mdc",
+      "page": 1,
+      "element_id": "paragraph_1_1",
+      "element_type": "paragraph",
+      "status": "active"
+    }
+  },
+  "trace": {
+    "etape": "refuser",
+    "outils": [
+      "get_open_tickets"
+    ],
+    "appels_modele": 3,
+    "appels_mcp": 1,
+    "duree_s": 11.675,
+    "rejets": [
+      "non_soutenue_relecture"
+    ],
+    "erreur": "",
+    "versions": {
+      "modele": "Qwen/Qwen2.5-VL-7B-Instruct-AWQ",
+      "index": "idx-93996133380c1d2d-real",
+      "prompt_answer": "v2@a4e6765597e9",
+      "prompt_visual_analysis": "v1@8b8d187994b6",
+      "prompt_evidence_check": "v2@cd4a39a460fb",
+      "prompt_ticket_draft": "v1@44d639d80f72"
+    }
+  }
+}
